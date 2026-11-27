@@ -43,7 +43,7 @@ Workflow: follow `~/.claude/skills/new-project/SOP.md` for this mode. Goal, scop
 | Secrets from | `app/.env.local` | Vercel env vars | Vercel env vars |
 | Deploys when | — | Every PR (preview) | Merge to main, after CI is green |
 
-- Program ID: `HWtNv1iPaxTBk9wJGvquLfjRpDbB8Qn9GZrLuZqxjsLg` (keypair `target/deploy/leash_vault-keypair.json`, gitignored; back it up, losing it means a new Program ID). Devnet deploy: TODO — also in README.
+- Program ID: `HWtNv1iPaxTBk9wJGvquLfjRpDbB8Qn9GZrLuZqxjsLg` (keypair `target/deploy/leash_vault-keypair.json`, gitignored; back it up, losing it means a new Program ID). Devnet: deployed 2026-11-27 (slot 526881040, starter template; upgrade authority = deploy wallet), IDL uploaded by `anchor deploy`. Also in README.
 - Deploy wallet (devnet): `9jZkfsiMPirmVgWyRhijWHYJBGGq6WLLzT4XKQ5Kw6o8` (`~/.config/solana/id.json` in WSL). Public devnet airdrop is rate-limited; the user funds it at faucet.solana.com.
 - Mock USDC mint (devnet): TODO.
 - Program deploys: by script to devnet only. Mainnet is out of scope and never deployed by CI or Claude.
