@@ -2,23 +2,58 @@
 
 <!-- Rewritten at the end of Plan Mode for every slice. After /clear, a new session continues with "@PLAN.md". -->
 
-## Slice
-Walking skeleton: toolchain, empty Anchor program deployed to devnet, empty Next.js app on Vercel, CI running, public GitHub repo.
+## Done before this slice (walking skeleton)
+- [x] Toolchain in WSL (Anchor 1.2.2, Solana 4.1.2); versions in `CLAUDE.md`
+- [x] Anchor workspace `leash_vault` (template), `anchor build` + `anchor test` green locally
+- [x] Next.js app in `app/` with dynamic `/api/health`; typecheck, lint, test, build green
+- [x] CI workflow `.github/workflows/ci.yml`; public repo pushed
+- [ ] Deploy wallet funded (user, faucet.solana.com) → `anchor deploy --provider.cluster devnet` → Program ID in README
+- [ ] Vercel project linked (root `app/`)
 
-## Phase 1: chain and repo
-- [ ] User installs toolchain in WSL Ubuntu (official installer); record versions in `CLAUDE.md`
-- [ ] `anchor init` (program `leash_vault`) merged into this repo
-- [ ] `solana config set -ud`; deploy keypair funded with devnet SOL
-- [ ] `anchor build && anchor deploy --provider.cluster devnet`; Program ID into `README.md` and `CLAUDE.md`
-- [ ] `git init`, first commit, public repo `leashpay` on GitHub, push
+## Slice 1: vault program core (money path)
+Replace the template counter with the LeashPay vault. Classic SPL Token program only (no Token-2022) for the hackathon.
 
-## Phase 2: app and CI
-- [ ] Next.js app in `app/` with `/api/health`
-- [ ] Vercel project linked to the repo (root directory `app/`)
-- [ ] `.github/workflows/ci.yml`: program job (build + test) and app job (typecheck, lint, test, build)
+### Accounts (`programs/leash_vault/src/state.rs`)
+- `Vault` PDA `["vault", owner]`: owner, agent, mint, per_tx_limit (u64), daily_limit (u64), spent_today (u64), day_start (i64), paused (bool), allowed_payees (Vec<Pubkey>, max 5), bump.
+- Vault token account: ATA of (vault PDA, mint), created in `initialize_vault`.
+- `Receipt` PDA `["receipt", vault, memo_hash]`: vault, payee, amount, memo_hash ([u8; 32]), paid_at (i64), bump. Paid for by the agent.
+
+### Instructions (`programs/leash_vault/src/instructions/*.rs`)
+| Instruction | Signer | Args | Effect |
+| --- | --- | --- | --- |
+| `initialize_vault` | owner | agent, per_tx_limit, daily_limit, allowed_payees | Create Vault + vault ATA; day_start = now |
+| `deposit` | owner | amount | `transfer_checked` owner ATA → vault ATA |
+| `set_policy` | owner | agent, per_tx_limit, daily_limit, allowed_payees | Replace policy (does not reset spent_today) |
+| `set_paused` | owner | paused | Pause / unpause |
+| `withdraw` | owner | amount | Vault PDA signs `transfer_checked` vault ATA → owner ATA |
+| `agent_pay` | agent | amount, memo_hash | Checks below, then vault PDA signs transfer to payee ATA, creates Receipt, emits `PaymentMade` |
+
+`agent_pay` check order: not paused → amount > 0 → payee token account mint == vault.mint → payee token account owner in allowed_payees → amount ≤ per_tx_limit → roll the day window (if now ≥ day_start + 86_400: day_start += whole days, spent_today = 0) → spent_today + amount ≤ daily_limit (checked_add) → transfer → spent_today += amount.
+
+Policy validation (`initialize_vault`, `set_policy`): 0 < per_tx_limit ≤ daily_limit; allowed_payees ≤ 5 and no duplicates.
+
+### Errors (`error.rs`)
+`VaultPaused, ZeroAmount, PayeeNotAllowed, ExceedsPerTxLimit, ExceedsDailyLimit, InvalidLimits, TooManyPayees, DuplicatePayee, MathOverflow` (+ Anchor's own `has_one` / seeds / signer errors for wrong owner, wrong agent, wrong accounts).
+
+### Tests (LiteSVM, `programs/leash_vault/tests/`) — each rejection test is run once with its guard removed to see it fail
+- [ ] Happy path: init → deposit → agent_pay → payee balance, vault balance, receipt fields, spent_today
+- [ ] Exactly per_tx_limit passes; per_tx_limit + 1 → ExceedsPerTxLimit
+- [ ] Cumulative over daily_limit → ExceedsDailyLimit
+- [ ] Day rollover: warp Clock +86_400 s → spending allowed again (fixed clock values, never the real date)
+- [ ] Payee not in allowlist → PayeeNotAllowed
+- [ ] Paused → VaultPaused; unpaused → passes
+- [ ] Non-agent signer calls agent_pay → rejected
+- [ ] Non-owner calls set_policy / set_paused / withdraw → rejected
+- [ ] Same memo_hash twice → second payment fails (receipt exists)
+- [ ] Payee token account with another mint → rejected
+- [ ] Zero amount → ZeroAmount; per_tx > daily → InvalidLimits; 6 payees → TooManyPayees; duplicate → DuplicatePayee
+- [ ] Owner withdraw moves funds to owner
+
+### Then
+- [ ] Redeploy to devnet (same Program ID), update IDL
+- [ ] `ecc:rust-reviewer` + `harness-review` on the program before slice 2 builds on it
 
 ## Verification gate
-- [ ] `solana program show <PROGRAM_ID> -ud` shows the program
-- [ ] `anchor build` and `pnpm -C app build` pass locally
+- [ ] `anchor build` and `anchor test` green, every test above present
 - [ ] CI green on main
-- [ ] Vercel URL opens and `/api/health` returns 200
+- [ ] `solana program show HWtNv1iPaxTBk9wJGvquLfjRpDbB8Qn9GZrLuZqxjsLg -ud` shows the new deploy

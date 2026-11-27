@@ -23,11 +23,20 @@ jobs:
         with:
           workspaces: ". -> target"
 
-      - name: Install Solana toolchain (official installer, same as local)
+      # Pinned to the versions used locally (see CLAUDE.md). The all-in-one installer is not
+      # used here: it does not pin versions, and run inside the repo the rust-toolchain.toml
+      # pin (1.89.0) breaks its avm build.
+      - name: Install Solana CLI 4.1.2
         run: |
-          curl --proto '=https' --tlsv1.2 -sSfL https://solana-install.solana.workers.dev | bash
+          sh -c "$(curl -sSfL --retry 3 --max-time 120 https://release.anza.xyz/v4.1.2/install)"
           echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
-          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
+      - name: Install Anchor CLI 1.2.2 (avm, built outside the repo)
+        working-directory: /home/runner
+        run: |
+          cargo install --git https://github.com/solana-foundation/anchor avm --tag v1.2.2 --locked
+          avm install 1.2.2
+          avm use 1.2.2
           echo "$HOME/.avm/bin" >> "$GITHUB_PATH"
 
       - name: Versions
