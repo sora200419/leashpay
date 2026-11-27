@@ -10,24 +10,27 @@ Workflow: follow `~/.claude/skills/new-project/SOP.md` for this mode. Goal, scop
 - Exception: everything on the money / signing path (program instructions, agent payment route, paid-API verification) gets full tests and `harness-review`.
 
 ## Stack
-- On-chain: Rust + Anchor (versions: TODO, record from `anchor --version` / `solana --version` after install), SPL Token (6-decimal devnet mock USDC mint created by script).
-- Program tests: TODO (LiteSVM or bankrun so the clock can be moved; decide from `anchor init --help` options).
-- App: Next.js (App Router) + TypeScript + Tailwind + Solana wallet adapter (Phantom), Anchor TS client generated from the IDL.
+- On-chain: Rust + Anchor 1.2.2 (`anchor-lang = "1.2.2"`), Solana CLI 4.1.2 (Agave), program toolchain pinned to Rust 1.89.0 by `rust-toolchain.toml` (host rustc 1.100.0), Surfpool 1.8.0. SPL Token (6-decimal devnet mock USDC mint created by script).
+- Program tests: LiteSVM 0.15 Rust integration tests in `programs/leash_vault/tests/` (run by `anchor test` → `cargo test`); LiteSVM lets tests set the Clock sysvar.
+- App: Next.js 16.4.6 (App Router) + React 19.3 + TypeScript 5.9 + Tailwind 4.3 + vitest 5.1, pnpm 10.10, Node 24 (nvm in WSL). Anchor TS client is `@anchor-lang/core` 1.x (not the old `@coral-xyz/anchor`). Next 16 has breaking changes: read `app/node_modules/next/dist/docs/` before writing Next code (see `app/AGENTS.md`).
 - Agent: Claude API tool use in a Next.js route handler (load the `claude-api` skill before writing it).
 - Hosting: Vercel (app + API routes, Git integration). Program: Solana devnet, deployed by script.
 
 ## Where things live
-- Repo is inside WSL Ubuntu: `~/leashpay` (Windows: `\\wsl.localhost\Ubuntu\home\sora\leashpay`). Run every build, test and git command inside WSL, e.g. from Git Bash: `MSYS_NO_PATHCONV=1 wsl -d Ubuntu -- bash -lc 'cd ~/leashpay && <cmd>'`.
+- Repo is inside WSL Ubuntu: `~/leashpay` (Windows: `\\wsl.localhost\Ubuntu\home\sora\leashpay`). Run every build, test and git command inside WSL, from Git Bash: `MSYS_NO_PATHCONV=1 wsl -d Ubuntu --exec bash -lic 'cd ~/leashpay && <cmd>'`. Use `--exec`: plain `wsl -- ...` re-parses the line in an outer shell, so `$VARS` expand too early and the command runs in the Windows cwd.
+- `-lic` (login + interactive) is needed so nvm (node/pnpm) and avm (anchor) are on PATH.
+- Anchor 1.2.2's prebuilt binary prints "weak version GLIBC_2.39 not found" on Ubuntu 22.04; it is a warning, build/test/deploy work.
 - `sudo` in WSL needs the user's password: apt installs are done by the user, never by Claude.
+- Pushing: WSL git has no GitHub credentials; push from Windows Git Bash with `git -c safe.directory="%(prefix)///wsl.localhost/Ubuntu/home/sora/leashpay" -C //wsl.localhost/Ubuntu/home/sora/leashpay push`.
 
 ## Common Commands (run in WSL from repo root)
-- Install: `pnpm install` (app) — TODO confirm after scaffold
+- Install: `pnpm -C app install`
 - Program build: `anchor build`
-- Program test: `anchor test` — TODO confirm test runner
+- Program test: `anchor test` (LiteSVM, no validator)
 - App dev server: `pnpm -C app dev`
-- Typecheck: `pnpm -C app typecheck`
+- Typecheck: `pnpm -C app typecheck` (`next typegen && tsc --noEmit`)
 - Lint: `pnpm -C app lint`
-- App test: `pnpm -C app test`
+- App test: `pnpm -C app test` (vitest)
 - Build: `pnpm -C app build`
 - Deploy program (devnet): `scripts/deploy-devnet.sh` — TODO
 - Seed devnet mock USDC: `scripts/seed-devnet.ts` — TODO
@@ -40,7 +43,8 @@ Workflow: follow `~/.claude/skills/new-project/SOP.md` for this mode. Goal, scop
 | Secrets from | `app/.env.local` | Vercel env vars | Vercel env vars |
 | Deploys when | — | Every PR (preview) | Merge to main, after CI is green |
 
-- Program ID (devnet): TODO — also in README.
+- Program ID: `HWtNv1iPaxTBk9wJGvquLfjRpDbB8Qn9GZrLuZqxjsLg` (keypair `target/deploy/leash_vault-keypair.json`, gitignored; back it up, losing it means a new Program ID). Devnet deploy: TODO — also in README.
+- Deploy wallet (devnet): `9jZkfsiMPirmVgWyRhijWHYJBGGq6WLLzT4XKQ5Kw6o8` (`~/.config/solana/id.json` in WSL). Public devnet airdrop is rate-limited; the user funds it at faucet.solana.com.
 - Mock USDC mint (devnet): TODO.
 - Program deploys: by script to devnet only. Mainnet is out of scope and never deployed by CI or Claude.
 - Live state comes from the platform's deploy records, `solana program show <ID> -ud` and logs, never inferred from config.

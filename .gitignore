@@ -26,6 +26,8 @@ target/
 test-ledger/
 .surfpool/
 .vercel/
+.yarn/
+**/*.rs.bk
 
 # OS / editor
 .DS_Store
