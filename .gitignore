@@ -1,0 +1,34 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+keys/
+*-keypair.json
+id.json
+
+# Claude Code personal settings
+.claude/settings.local.json
+
+# Dependencies and builds
+node_modules/
+dist/
+build/
+.next/
+out/
+coverage/
+__pycache__/
+.venv/
+target/
+.anchor/
+test-ledger/
+.surfpool/
+.vercel/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
