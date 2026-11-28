@@ -33,3 +33,27 @@ Full record of each mishap in this project. The rule distilled from each one liv
 - **Verification**: After `touch` + `anchor build`: binary `c572b571…`, `anchor test` 15/15; later full mutation run with the new script (see `docs/MUTATION_REPORT.md`): final binary equals baseline, 18/18 pass.
 - **Rule destination**: merged into the global ledger rule "Regression and rejection tests must first prove they catch the bug" (`touch` after restore and recheck the artifact hash).
 - **Recurrences**: none.
+
+### F-005 · 2026-11-28 · Withdraw transaction built inline in a React component, untested
+- **Symptom**: harness-review R1 (Blocking): the withdraw instruction list (idempotent owner-ATA create + `withdraw`) lived in `Dashboard.tsx`; swapped arguments or order would pass every check.
+- **Root cause**: Not verified by placement: the extra instruction was added while wiring the UI, where nothing is unit-tested, although CLAUDE.md requires full tests on the money path.
+- **Fix**: `withdrawInstructions()` in `app/lib/leashpay/client.ts`; the component only calls it. Test checks order, program id, data byte, keys with signer/writable flags, withdraw accounts and amount.
+- **Verification**: `pnpm -C app test` green; guard removal (owner/mint swap, ATA args swap, withdraw dropped) all caught; devnet run withdrew into a re-created ATA (sig `3Pj1EkuS…`, Finalized).
+- **Rule destination**: project `CLAUDE.md` ("Mishaps and Prevention Rules").
+- **Recurrences**: none.
+
+### F-006 · 2026-11-28 · Sent transaction with unreadable confirmation reported as "expired, try again"
+- **Symptom**: harness-review R2/R11 (Important): after the wallet returned a signature, a `confirmTransaction` throw (expiry, or a missed websocket notification) showed "expired, please try again" with no explorer link, a raw `TransactionError` object became "Unexpected error.", and with the RPC down web3.js 1.99 polls block height forever, holding the send lock.
+- **Root cause**: Wrong assumption that a confirm error means the transaction did not land; web3.js reports "could not confirm" and "failed" the same way.
+- **Fix**: `sendInstructions` races confirm against a 90 s deadline; any confirm error or timeout does one `getSignatureStatus` lookup: failed → error with signature, confirmed → success, otherwise `TransactionOutcomeUnknownError` with the signature ("check the explorer and refresh before trying again").
+- **Verification**: 5 chain.test.ts cases (expiry → confirmed, not found, lookup fails, plain error object, never-settling confirm); each guard caught by removal.
+- **Rule destination**: merged into the global ledger rule "Unknown money outcomes stay unknown; replays respect retention" (`~/.claude/CLAUDE.md`).
+- **Recurrences**: none.
+
+### F-007 · 2026-11-28 · Guessed the RPC error string for an unfunded fee payer
+- **Symptom**: The "no devnet SOL" message matched `"AccountNotFound"`, but devnet simulation of a never-funded wallet answers `"InvalidAccountForFee"`; the raw error reached the UI and was only caught by the browser check.
+- **Root cause**: Wrong assumption: the error string was written from memory instead of from a real devnet response.
+- **Fix**: Regex and test use the observed string (kept the documented variants).
+- **Verification**: Browser check against devnet showed the mapped message; `errors.test.ts` covers the exact string; guard removal caught.
+- **Rule destination**: project `CLAUDE.md` ("Mishaps and Prevention Rules").
+- **Recurrences**: none.

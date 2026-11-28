@@ -79,3 +79,5 @@ Workflow: follow `~/.claude/skills/new-project/SOP.md` for this mode. Goal, scop
 # Mishaps and Prevention Rules
 <!-- Project-specific lessons from harness-postmortem. One rule, at most 2 sentences, with date and source. -->
 - **[2026-11-27] anchor-spl features**: When trimming anchor-spl 1.2.x features → keep `token_2022` enabled, because its idl-build code references `token_interface` and `anchor build` fails without it. (F-003)
+- **[2026-11-28] Money-path transactions live in lib**: When a UI action sends a transaction → build its whole instruction list in `app/lib/leashpay/` and test keys, order and data there; components only call it. (F-005)
+- **[2026-11-28] Error strings come from real responses**: When mapping a Solana RPC or wallet error string → copy it from a real devnet response or log first, then write the regex and its test. (F-007)
