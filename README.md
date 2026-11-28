@@ -16,7 +16,9 @@ On-chain spending guardrails for AI agents. LeashPay is a Solana program that ho
 | Item | Address |
 | --- | --- |
 | Program ID | [`HWtNv1iPaxTBk9wJGvquLfjRpDbB8Qn9GZrLuZqxjsLg`](https://explorer.solana.com/address/HWtNv1iPaxTBk9wJGvquLfjRpDbB8Qn9GZrLuZqxjsLg?cluster=devnet) |
-| Mock USDC mint | TODO |
+| Mock USDC mint (6 decimals) | [`55Lt4YCgPQDWDuP2SC2t1RaEMiX7dEZGf9m5mgcUFp4W`](https://explorer.solana.com/address/55Lt4YCgPQDWDuP2SC2t1RaEMiX7dEZGf9m5mgcUFp4W?cluster=devnet) |
+
+Get test USDC into your devnet wallet (needs the mint authority, i.e. the deploy wallet): `bash scripts/mint-mock-usdc.sh 55Lt4YCgPQDWDuP2SC2t1RaEMiX7dEZGf9m5mgcUFp4W <your wallet address> 500`.
 
 ## Run it
 

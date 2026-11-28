@@ -45,7 +45,8 @@ Workflow: follow `~/.claude/skills/new-project/SOP.md` for this mode. Goal, scop
 
 - Program ID: `HWtNv1iPaxTBk9wJGvquLfjRpDbB8Qn9GZrLuZqxjsLg` (keypair `target/deploy/leash_vault-keypair.json`, gitignored; back it up, losing it means a new Program ID). Devnet: vault program (commit b3273a5, binary sha256 `19b88fcf…`) deployed 2026-11-28 in slot 527249890, verified by `solana program dump` matching the local `.so`; upgrade authority = deploy wallet; IDL uploaded by `anchor deploy`. Also in README.
 - Deploy wallet (devnet): `9jZkfsiMPirmVgWyRhijWHYJBGGq6WLLzT4XKQ5Kw6o8` (`~/.config/solana/id.json` in WSL). Public devnet airdrop is rate-limited; the user funds it at faucet.solana.com.
-- Mock USDC mint (devnet): TODO.
+- Mock USDC mint (devnet): `55Lt4YCgPQDWDuP2SC2t1RaEMiX7dEZGf9m5mgcUFp4W` (6 decimals, classic SPL Token, mint authority = deploy wallet; created by `scripts/create-mock-usdc.sh`). Give a wallet test USDC with `bash scripts/mint-mock-usdc.sh <mint> <wallet> <amount>`.
+- After any program change: `anchor build && bash scripts/sync-idl.sh` (CI fails if `app/lib/leashpay/` is stale).
 - Program deploys: by script to devnet only. Mainnet is out of scope and never deployed by CI or Claude.
 - Live state comes from the platform's deploy records, `solana program show <ID> -ud` and logs, never inferred from config.
 

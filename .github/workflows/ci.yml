@@ -51,6 +51,9 @@ jobs:
       - name: Build program
         run: anchor build
 
+      - name: App IDL copy matches the build
+        run: bash scripts/sync-idl.sh --check
+
       - name: Clippy (program and tests, warnings are errors)
         run: cargo clippy -p leash_vault --all-targets -- -D warnings
 
