@@ -18,12 +18,12 @@ web3.js 1.x line + Anchor's own client, because `@anchor-lang/core` 1.2.2 (match
 - Not chosen: `@solana/kit` 8 + `@solana/react` (needs react ^19.3.1, we have 19.3.0, plus a Codama client) — more setup than the deadline allows.
 
 ### Phase 1: chain helpers and devnet data
-- [ ] `scripts/create-mock-usdc.ts` + `scripts/mint-mock-usdc.ts <wallet> <amount>`: 6-decimal mint, authority = deploy wallet; mint address into `.env.example` comments, README, CLAUDE.md
-- [ ] `scripts/sync-idl.sh`: copy `target/idl/leash_vault.json` + `target/types/leash_vault.ts` to `app/lib/leashpay/`; CI program job fails if the copies differ from a fresh build
-- [ ] `app/lib/leashpay/amounts.ts`: parse a typed USDC amount to minor units (`bigint`) and format back. Accept `1234.56`; reject ambiguous `4,500`, more than 6 decimals, negatives, empty (global rule: never guess number formats)
-- [ ] `app/lib/leashpay/pda.ts`: vault, vault ATA and receipt addresses
-- [ ] `app/lib/leashpay/errors.ts`: program error code → message (6000–6008 and Anchor constraint codes the UI can hit); wallet/RPC errors sanitised to name + first line
-- [ ] `app/lib/leashpay/client.ts`: build each owner instruction with `Program.methods…instruction()`; read Vault and Receipts (`program.account.receipt.all` filtered by vault)
+- [x] `scripts/create-mock-usdc.sh` + `scripts/mint-mock-usdc.sh <mint> <wallet> <amount>`: mint `55Lt4YCgPQDWDuP2SC2t1RaEMiX7dEZGf9m5mgcUFp4W` (6 decimals, authority = deploy wallet), recorded in `.env.example`, README, CLAUDE.md
+- [x] `scripts/sync-idl.sh` (+ `--check` in CI): IDL and types copied to `app/lib/leashpay/`
+- [x] `app/lib/leashpay/amounts.ts`: rejects ambiguous `4,500`, >6 decimals, zero, > u64 (each guard proven by removal)
+- [x] `app/lib/leashpay/pda.ts`: vault, vault ATA and receipt addresses, seeds checked against the IDL constants
+- [x] `app/lib/leashpay/errors.ts`: program / Anchor / token / wallet / RPC errors → one message; sanitised fallback
+- [x] `app/lib/leashpay/client.ts`: owner instruction builders (`accountsStrict`, no network), `fetchVault`, `fetchReceipts`, `dailyWindow` (mirrors `roll_day`); tests check account order, flags and discriminators against the IDL, and u64 values above 2^53
 
 ### Phase 2: UI
 - [ ] `app/components/WalletProviders.tsx` (client component, devnet RPC from `NEXT_PUBLIC_SOLANA_RPC_URL`)
