@@ -26,14 +26,25 @@ web3.js 1.x line + Anchor's own client, because `@anchor-lang/core` 1.2.2 (match
 - [x] `app/lib/leashpay/client.ts`: owner instruction builders (`accountsStrict`, no network), `fetchVault`, `fetchReceipts`, `dailyWindow` (mirrors `roll_day`); tests check account order, flags and discriminators against the IDL, and u64 values above 2^53
 
 ### Phase 2: UI
-- [ ] `app/components/WalletProviders.tsx` (client component, devnet RPC from `NEXT_PUBLIC_SOLANA_RPC_URL`)
-- [ ] Dashboard page: connect → no vault (create form: agent address, per-tx, daily, payees) → vault panel (balance, spent today / daily limit, window reset time, paused badge) → actions (deposit, policy, pause toggle, withdraw) → activity feed (receipts, explorer links)
-- [ ] Every action: disabled while sending, Loading / Empty / Error states (DESIGN.md), explorer link on success, program error name on failure
-- [ ] Design direction from `docs/DESIGN.md`; mockup via the `frontend-design` skill
+- [x] `app/components/WalletProviders.tsx`: devnet RPC from `NEXT_PUBLIC_SOLANA_RPC_URL` with a 15 s fetch timeout, Wallet Standard auto-detect (no wallets bundle), react-ui modal, wallet errors through `describeError`
+- [x] Dashboard (`app/components/Dashboard.tsx`): connect → no vault (create form) → vault panel (balance, leash meter: spent today / daily limit / next payment / reset time, paused badge) → actions (deposit, withdraw with idempotent owner-ATA create, policy edit, pause/resume) → activity feed (receipts, explorer links)
+- [x] Every action (`lib/leashpay/chain.ts` `sendInstructions`): simulate first (program error before the wallet prompt), a page-wide module-level send lock (survives an account switch) + all buttons disabled while sending, confirmation capped at 90 s then looked up once ("outcome unknown" keeps the explorer link, never "try again"), status bar with explorer link or mapped error; Loading / Empty / Error states; after create, a stale "no vault" read is retried
+- [x] Design tokens and direction filled in `docs/DESIGN.md` (`frontend-design` skill); 375px, focus ring, labels checked in the browser
+- [x] Build fix: `turbopack.resolveAlias` maps `fs` to an empty module in browser bundles (Anchor's browser build references it in `NodeWallet.local()` only)
 
 ### Tests
-- [ ] vitest: amounts (valid, ambiguous separators, too many decimals, max u64), PDAs vs addresses derived in the program tests' way, error mapping, instruction builders (program id, account order, data discriminator) without RPC
-- [ ] Manual on devnet: full owner path with Phantom, recorded in the BRIEF demo script
+- [x] vitest: amounts (valid, ambiguous separators, too many decimals, max u64), PDAs vs addresses derived in the program tests' way, error mapping, instruction builders (program id, account order, data discriminator) without RPC
+- [x] vitest phase 2: form validation (`forms.test.ts`), send/simulate/confirm incl. unknown outcome after sending, balance reads and stale "not found" after create (`chain.test.ts`), withdraw instruction list (`client.test.ts`), program-aware error codes (`errors.test.ts`), devnet-only RPC (`config.test.ts`), view helpers (`view.test.ts`)
+- [x] Guard removal (2026-11-28, scratch script: break one guard, run its test file, restore from backup and check the hash). All 23 caught:
+  - `chain.ts`: simulation error stops before the wallet; confirmed-with-error reported; confirm error goes to the status lookup; failed status reported with signature; confirmed status accepted; 90 s confirmation deadline; post-create "no vault" retried; non-token account refused (all → `chain.test.ts`)
+  - `client.ts` `withdrawInstructions`: ATA owner/mint swapped; ATA address args swapped; withdraw instruction dropped (→ `client.test.ts`)
+  - `forms.ts`: per-tx > daily; duplicate payee; > 5 payees; owner as agent; amount above balance (→ `forms.test.ts`)
+  - `errors.ts`: no-SOL fee payer; rent shortfall (`InsufficientFundsForRent`); System-program codes by failing program; `BlockhashNotFound`; unknown-outcome message (→ `errors.test.ts`, `chain.test.ts`)
+  - `config.ts`: "devnet" word required; mainnet URL refused first (→ `config.test.ts`)
+  - Not unit-testable: the page-wide send lock in `Dashboard.tsx` (UI event timing); covered by review only.
+- [x] Devnet, scripted (`lib/leashpay/devnet.e2e.test.ts`, skipped unless `LEASHPAY_E2E_OWNER_KEYPAIR` is set; 2026-11-28, throwaway owner `7VWKwtJNFzjPiEXHU1nmEkbc4B5vxrxbw3bRRYiiYgik`, vault `6CiLMJ5SpukFoAp32sSkkGYzwVVYNdTFEsSbv3GQj9Qh`): create, duplicate create → "already exists", deposit 50, close owner ATA then withdraw 4 (ATA re-created), over-withdraw → "Not enough USDC", set_policy, per-tx > daily → InvalidLimits, pause, resume, receipts `[]`. 7/7 passed through `sendInstructions`; CLI check: withdraw `3Pj1EkuS…` Finalized, owner 4 USDC, vault ATA 46 USDC. Signatures: create `5CjF2Fuo…`, deposit `25Mmf4ek…`, withdraw `3Pj1EkuS…`, set-policy `86LhrHrG…`, pause `5PmLYhhK…`, resume `2WEHYHHE…`.
+- [x] Browser (built-in, 2026-11-28, in-page Wallet Standard test wallet that cannot sign): landing, no-wallet hint, wallet modal, no-vault create form, all inline errors at once, real devnet simulation error for an unfunded wallet ("InvalidAccountForFee" → "no devnet SOL"), RPC read error state with retry, 375px, light/dark; vault panel of the scripted vault above (balance 46.00, meter 6/30, reset countdown, payees, prefilled policy editor, over-balance deposit blocked, empty activity feed, wallet rejection message)
+- [ ] Manual on devnet: full owner path with Phantom (real signing prompts), recorded in the BRIEF demo script
 
 ## Notes for later slices
 - Slice 3 (paid API): verify a payment from the `Receipt` account (seeds `["receipt", vault, memo_hash]`) and/or the transaction's `agent_pay` instruction data and token balance changes, not from the `PaymentMade` event: `emit!` writes to program logs, which RPCs can truncate.

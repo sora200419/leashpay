@@ -1,7 +1,12 @@
 // Owner-side client for the leash_vault program: instruction builders (no network access) and reads.
 // All accounts are passed explicitly (accountsStrict), derived the same way the program checks them.
 import { AnchorProvider, BN, Program } from "@anchor-lang/core";
-import { ASSOCIATED_TOKEN_PROGRAM_ID, getAssociatedTokenAddressSync, TOKEN_PROGRAM_ID } from "@solana/spl-token";
+import {
+  ASSOCIATED_TOKEN_PROGRAM_ID,
+  createAssociatedTokenAccountIdempotentInstruction,
+  getAssociatedTokenAddressSync,
+  TOKEN_PROGRAM_ID,
+} from "@solana/spl-token";
 import { type Connection, PublicKey, SystemProgram, type TransactionInstruction } from "@solana/web3.js";
 
 import type { LeashVault } from "./leash_vault";
@@ -94,6 +99,29 @@ export function withdrawIx(
       tokenProgram: TOKEN_PROGRAM_ID,
     })
     .instruction();
+}
+
+/**
+ * The withdraw transaction: first create the owner's USDC account if it does not exist (idempotent,
+ * the owner pays), then withdraw into it. The program requires an existing owner token account.
+ */
+export async function withdrawInstructions(
+  program: LeashProgram,
+  owner: PublicKey,
+  mint: PublicKey,
+  amount: bigint,
+): Promise<TransactionInstruction[]> {
+  return [
+    createAssociatedTokenAccountIdempotentInstruction(
+      owner,
+      getAssociatedTokenAddressSync(mint, owner),
+      owner,
+      mint,
+      TOKEN_PROGRAM_ID,
+      ASSOCIATED_TOKEN_PROGRAM_ID,
+    ),
+    await withdrawIx(program, owner, mint, amount),
+  ];
 }
 
 export function setPolicyIx(

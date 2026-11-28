@@ -11,6 +11,7 @@ import {
   SECONDS_PER_DAY,
   setPausedIx,
   setPolicyIx,
+  withdrawInstructions,
   withdrawIx,
 } from "./client";
 import idl from "./leash_vault.json";
@@ -88,6 +89,34 @@ describe("owner instruction builders", () => {
     const wd = await withdrawIx(program, OWNER, MINT, BigInt(1));
     expectMatchesIdl(wd, "withdraw", accounts);
     expect(String((decode(wd)!.data as { amount: unknown }).amount)).toBe("1");
+  });
+
+  it("withdrawInstructions creates the owner's USDC account first (idempotent, owner pays), then withdraws", async () => {
+    const ixs = await withdrawInstructions(program, OWNER, MINT, BigInt(4_000_000));
+    expect(ixs).toHaveLength(2);
+
+    const [create, wd] = ixs;
+    expect(create.programId.equals(ASSOCIATED_TOKEN_PROGRAM_ID)).toBe(true);
+    expect(Array.from(create.data)).toEqual([1]); // 1 = CreateIdempotent
+    const ownerAta = getAssociatedTokenAddressSync(MINT, OWNER);
+    expect(create.keys.map((k) => [k.pubkey.toBase58(), k.isSigner, k.isWritable])).toEqual([
+      [OWNER.toBase58(), true, true], // payer
+      [ownerAta.toBase58(), false, true], // the account to create
+      [OWNER.toBase58(), false, false], // its owner
+      [MINT.toBase58(), false, false],
+      [SystemProgram.programId.toBase58(), false, false],
+      [TOKEN_PROGRAM_ID.toBase58(), false, false],
+    ]);
+
+    expectMatchesIdl(wd, "withdraw", {
+      owner: OWNER,
+      vault: VAULT,
+      mint: MINT,
+      owner_token: ownerAta,
+      vault_token: vaultTokenAddress(VAULT, MINT),
+      token_program: TOKEN_PROGRAM_ID,
+    });
+    expect(String((decode(wd)!.data as { amount: unknown }).amount)).toBe("4000000");
   });
 
   it("u64 amounts above 2^53 survive encoding exactly", async () => {

@@ -1,26 +1,87 @@
 @import "tailwindcss";
 
+/* LeashPay tokens (docs/DESIGN.md). Dark is the primary look; light follows the system setting. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  color-scheme: light;
+  --bg: #f3f5f7;
+  --surface: #ffffff;
+  --raised: #e6ebf0;
+  --line: #d5dce3;
+  --text: #0f1720;
+  --muted: #4f5e6d;
+  --allowed: #0b7a4e;
+  --allowed-soft: #d9f2e6;
+  --on-allowed: #ffffff;
+  --danger: #c2362b;
+  --danger-soft: #fbe5e2;
+  --warn: #855d00;
+  --warn-soft: #fbf0d4;
+  --focus: #2f6feb;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    color-scheme: dark;
+    --bg: #0f1720;
+    --surface: #17212c;
+    --raised: #1f2b38;
+    --line: #2a3744;
+    --text: #e8eef3;
+    --muted: #9babba;
+    --allowed: #6fe3b0;
+    --allowed-soft: #123a2c;
+    --on-allowed: #062a1c;
+    --danger: #ff7a6e;
+    --danger-soft: #3a1a18;
+    --warn: #f2c14e;
+    --warn-soft: #3a2e10;
+    --focus: #8ab4ff;
   }
 }
 
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-allowed: var(--allowed);
+  --color-allowed-soft: var(--allowed-soft);
+  --color-on-allowed: var(--on-allowed);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* The "next payment" segment of the leash meter while the vault is paused. */
+.leash-paused {
+  background: repeating-linear-gradient(-45deg, var(--warn) 0 4px, transparent 4px 8px);
+}
+
+/* Wallet-adapter modal: use our type instead of the stylesheet's own font. */
+.wallet-adapter-modal-wrapper,
+.wallet-adapter-button {
+  font-family: var(--font-sans);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
 }

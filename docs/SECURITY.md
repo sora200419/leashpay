@@ -45,8 +45,8 @@
 ## External services
 | Service / SDK | Version | Network | Timeout | Rate limit | On failure |
 | --- | --- | --- | --- | --- | --- |
-| Solana RPC | TODO | devnet (`api.devnet.solana.com` or Helius devnet) | 15 s | Public RPC is rate-limited | Show "RPC unavailable, retry"; retries with backoff for reads only |
-| Anchor / @coral-xyz/anchor | TODO | — | — | — | — |
+| Solana RPC (`@solana/web3.js`) | 1.99.0 | devnet (`NEXT_PUBLIC_SOLANA_RPC_URL`, default `api.devnet.solana.com`) | 15 s per request (`CONNECTION_CONFIG` in `app/lib/leashpay/config.ts`) | Public RPC is rate-limited; web3.js itself retries HTTP 429 up to 4 times with doubling backoff (from 500 ms), so a rate-limited read can take several seconds | Owner UI shows "RPC did not answer" with Try again. Our own retries: the post-create vault read (3 tries) and one signature-status lookup when confirmation fails or takes longer than 90 s (then "outcome unknown" with the explorer link, never "try again") |
+| Anchor client (`@anchor-lang/core`) | 1.2.2 | — | via the RPC connection | — | Errors mapped by `describeError` |
 | Claude API (Anthropic SDK) | TODO | — | 60 s | Per-IP limit on our route | Agent console shows a sanitised error |
-| Phantom wallet adapter | TODO | devnet | user-driven | — | Show wallet error message |
+| Wallet adapter (Phantom via Wallet Standard) | `@solana/wallet-adapter-react` 0.15.40, `-react-ui` 0.9.40 | devnet | user-driven | — | Show wallet error message; every transaction is simulated before the wallet prompt |
 | Vercel | — | — | Function max duration | — | Redeploy previous build |

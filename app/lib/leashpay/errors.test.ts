@@ -33,6 +33,60 @@ describe("describeError", () => {
     expect(describeError(new TypeError("fetch failed"))).toMatch(/RPC did not answer/);
   });
 
+  it("reads error codes by the program that failed: System program code 1 is SOL for rent, not USDC", () => {
+    // Withdraw's create-ATA step from a wallet that can pay the fee but not the rent (CPI into the
+    // System program; the token program also appears in the logs via GetAccountDataSize).
+    const ataRent = withLogs('Simulation failed: {"InstructionError":[0,{"Custom":1}]}', [
+      "Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL invoke [1]",
+      "Program log: Create",
+      "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [2]",
+      "Program log: Instruction: GetAccountDataSize",
+      "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success",
+      "Program 11111111111111111111111111111111 invoke [2]",
+      "Transfer: insufficient lamports 1000, need 2039280",
+      "Program 11111111111111111111111111111111 failed: custom program error: 0x1",
+      "Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL failed: custom program error: 0x1",
+    ]);
+    expect(describeError(ataRent)).toMatch(/not have enough devnet SOL/);
+
+    // Creating a vault that already exists (Anchor `init` → System program create_account).
+    const exists = withLogs('Simulation failed: {"InstructionError":[0,{"Custom":0}]}', [
+      "Program HWtNv1iPaxTBk9wJGvquLfjRpDbB8Qn9GZrLuZqxjsLg invoke [1]",
+      "Program log: Instruction: InitializeVault",
+      "Program 11111111111111111111111111111111 invoke [2]",
+      "Allocate: account Address { address: x, base: None } already in use",
+      "Program 11111111111111111111111111111111 failed: custom program error: 0x0",
+      "Program HWtNv1iPaxTBk9wJGvquLfjRpDbB8Qn9GZrLuZqxjsLg failed: custom program error: 0x0",
+    ]);
+    expect(describeError(exists)).toMatch(/already exists/);
+
+    // A LeashPay error raised by the program itself still maps through the IDL.
+    const paused = withLogs('{"InstructionError":[0,{"Custom":6000}]}', [
+      "Program HWtNv1iPaxTBk9wJGvquLfjRpDbB8Qn9GZrLuZqxjsLg invoke [1]",
+      "Program HWtNv1iPaxTBk9wJGvquLfjRpDbB8Qn9GZrLuZqxjsLg failed: custom program error: 0x1770",
+    ]);
+    expect(describeError(paused)).toBe("Vault is paused by its owner");
+  });
+
+  it("explains a payer left below rent by a new account", () => {
+    expect(
+      describeError(new Error('Simulation failed: {"InsufficientFundsForRent":{"account_index":0}}')),
+    ).toMatch(/not have enough devnet SOL for this transaction \(fee and account rent\)/);
+  });
+
+  it("treats a simulation BlockhashNotFound as expired (nothing was sent)", () => {
+    expect(describeError(new Error('Simulation failed: "BlockhashNotFound"'))).toMatch(/expired/);
+  });
+
+  it("explains a fee payer without devnet SOL", () => {
+    // The exact message devnet produced for an unfunded wallet, through sendInstructions.
+    expect(
+      describeError(Object.assign(new Error('Simulation failed: "InvalidAccountForFee"'), { name: "TransactionFailedError" })),
+    ).toMatch(/no devnet SOL/);
+    expect(describeError(new Error('Simulation failed: "AccountNotFound"'))).toMatch(/no devnet SOL/);
+    expect(describeError(new Error('Simulation failed: "InsufficientFundsForFee"'))).toMatch(/no devnet SOL/);
+  });
+
   it("falls back to an unknown code or a sanitised message", () => {
     expect(describeError(new Error("custom program error: 0x270f"))).toBe("Transaction failed with error code 9999.");
     expect(describeError(new Error("something odd\nAuthorization: Bearer secret"))).toBe("Error: something odd");
