@@ -43,7 +43,7 @@ Workflow: follow `~/.claude/skills/new-project/SOP.md` for this mode. Goal, scop
 | Secrets from | `app/.env.local` | Vercel env vars | Vercel env vars |
 | Deploys when | — | Every PR (preview) | Merge to main, after CI is green |
 
-- Program ID: `HWtNv1iPaxTBk9wJGvquLfjRpDbB8Qn9GZrLuZqxjsLg` (keypair `target/deploy/leash_vault-keypair.json`, gitignored; back it up, losing it means a new Program ID). Devnet: deployed 2026-11-27 (slot 526881040, starter template; upgrade authority = deploy wallet), IDL uploaded by `anchor deploy`. Also in README.
+- Program ID: `HWtNv1iPaxTBk9wJGvquLfjRpDbB8Qn9GZrLuZqxjsLg` (keypair `target/deploy/leash_vault-keypair.json`, gitignored; back it up, losing it means a new Program ID). Devnet: vault program (commit b3273a5, binary sha256 `19b88fcf…`) deployed 2026-11-28 in slot 527249890, verified by `solana program dump` matching the local `.so`; upgrade authority = deploy wallet; IDL uploaded by `anchor deploy`. Also in README.
 - Deploy wallet (devnet): `9jZkfsiMPirmVgWyRhijWHYJBGGq6WLLzT4XKQ5Kw6o8` (`~/.config/solana/id.json` in WSL). Public devnet airdrop is rate-limited; the user funds it at faucet.solana.com.
 - Mock USDC mint (devnet): TODO.
 - Program deploys: by script to devnet only. Mainnet is out of scope and never deployed by CI or Claude.
@@ -64,7 +64,10 @@ Workflow: follow `~/.claude/skills/new-project/SOP.md` for this mode. Goal, scop
 - Never commit `.env*` (except `.env.example`), keypair JSON files or build output.
 
 ## Project Structure
-TODO: fill in after the first slice (planned: `programs/leash_vault`, `tests/`, `app/`, `scripts/`).
+- `programs/leash_vault/src/`: `lib.rs` (entry points), `state.rs` (Vault, Receipt, PaymentMade, policy + day-window logic), `error.rs`, `constants.rs`, `instructions/*.rs` (one file per instruction).
+- `programs/leash_vault/tests/test_vault.rs`: LiteSVM tests; the program binary under test is `target/deploy/leash_vault.so`.
+- `scripts/mutation-check.sh` → `docs/MUTATION_REPORT.md`: guard-removal check; rerun after any change to a guard, and whenever `cargo fmt` reflows guard lines (patterns are line-based).
+- `app/`: Next.js 16 app (owner UI, agent and paid-API routes from slice 2 on).
 
 ## Red Lines
 - Money and signing: Plan first, test limit edges / replay / wrong signer / paused / day rollover, then `harness-review` (+ `ecc:rust-reviewer` for the program).

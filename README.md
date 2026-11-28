@@ -6,8 +6,11 @@ On-chain spending guardrails for AI agents. LeashPay is a Solana program that ho
 
 ## What works now
 <!-- Every line here must point to working code. Updated with each milestone. -->
-- Anchor workspace for the `leash_vault` program, built and deployed to Solana devnet (currently the starter program; the vault instructions land in the next milestone).
-- LiteSVM program tests (`anchor test`) and a Next.js app skeleton with a `/api/health` endpoint, both run in CI on every push.
+- **Vault program on devnet** (`programs/leash_vault`): an owner creates a vault for one agent, deposits a token, and sets a per-transaction cap, a daily cap and up to 5 allowed payees (`initialize_vault`, `deposit`, `set_policy`, `set_paused`, `withdraw`).
+- **Agent payments enforced on-chain** (`agent_pay`): rejected when the vault is paused, the amount is zero, the payee is not allowlisted, or the per-transaction or daily cap would be exceeded. The daily window resets every 24 hours from vault creation. Each payment writes a receipt keyed by a 32-byte memo hash, so the same memo cannot be paid twice.
+- **Tested**: 18 LiteSVM tests (`anchor test`, fixed clock). `bash scripts/mutation-check.sh` removes each of 24 guards and confirms a test fails; latest result in [`docs/MUTATION_REPORT.md`](docs/MUTATION_REPORT.md).
+- A Next.js app skeleton with a `/api/health` endpoint. CI runs format, clippy, program tests and the app's typecheck, lint, tests and build on every push.
+- Not built yet: the owner web UI, the AI agent and the paid API (next milestones).
 
 ## Devnet deployment
 | Item | Address |
