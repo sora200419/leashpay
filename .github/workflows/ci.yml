@@ -45,8 +45,14 @@ jobs:
           solana --version
           anchor --version
 
+      - name: Format check (program)
+        run: cargo fmt --all -- --check
+
       - name: Build program
         run: anchor build
+
+      - name: Clippy (program and tests, warnings are errors)
+        run: cargo clippy -p leash_vault --all-targets -- -D warnings
 
       - name: Test program (LiteSVM)
         run: anchor test

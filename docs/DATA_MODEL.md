@@ -3,13 +3,13 @@
 <!-- Entities, relationships, ownership and invariants. Attributes live in the program source
      (`programs/leash_vault/src/state.rs`) once it exists; that file is the source of truth. -->
 
-Schema file: `programs/leash_vault/src/state.rs` (TODO: created in slice 1). There is no off-chain database.
+Schema file: `programs/leash_vault/src/state.rs` (source of truth for account fields). There is no off-chain database.
 
 ## Entities
 | Entity | What it is | Owned by |
 | --- | --- | --- |
 | Vault (PDA, seeds `["vault", owner]`) | One agent budget: owner, agent key, mint, limits, allowed payees, today's spend, paused flag | Owner wallet |
-| Vault token account (ATA of the Vault PDA) | Holds the vault's USDC; only the Vault PDA can sign transfers out | Vault PDA |
+| Vault token account (ATA of the Vault PDA, created `init_if_needed` in `initialize_vault`) | Holds the vault's USDC; only the Vault PDA can sign transfers out | Vault PDA |
 | Receipt (PDA, seeds `["receipt", vault, memo_hash]`) | One payment by the agent: payee, amount, memo_hash (hash of the paid-API quote nonce / agent reasoning), timestamp | Vault |
 | Payment quote (off-chain, stateless) | HTTP 402 response from the paid API: price, payee, mint, nonce, expiry, HMAC signature | Paid API server |
 
@@ -23,7 +23,7 @@ erDiagram
 ```
 
 ## Invariants (rules that must never break)
-- Only the vault's registered agent can call `agent_pay`; only the owner can call `set_policy`, `pause`, `unpause`, `withdraw`.
+- Only the vault's registered agent can call `agent_pay`; only the owner can call `deposit`, `set_policy`, `set_paused`, `withdraw`.
 - `agent_pay` never succeeds when: vault paused · payee not in `allowed_payees` · amount = 0 · amount > per_tx_limit · spent_today + amount > daily_limit.
 - `spent_today` resets to 0 when the current Clock timestamp is ≥ `day_start + 86_400`; `day_start` then moves forward.
 - Vault token account balance only decreases through `agent_pay` (to an allowed payee) or `withdraw` (to the owner).

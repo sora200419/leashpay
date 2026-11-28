@@ -74,3 +74,4 @@ TODO: fill in after the first slice (planned: `programs/leash_vault`, `tests/`, 
 
 # Mishaps and Prevention Rules
 <!-- Project-specific lessons from harness-postmortem. One rule, at most 2 sentences, with date and source. -->
+- **[2026-11-27] anchor-spl features**: When trimming anchor-spl 1.2.x features → keep `token_2022` enabled, because its idl-build code references `token_interface` and `anchor build` fails without it. (F-003)

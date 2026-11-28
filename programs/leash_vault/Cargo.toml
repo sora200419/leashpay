@@ -1,7 +1,7 @@
 [package]
 name = "leash_vault"
 version = "0.1.0"
-description = "Created with Anchor"
+description = "LeashPay: on-chain spending guardrails for AI agents"
 edition.workspace = true
 rust-version.workspace = true
 
@@ -14,18 +14,23 @@ default = []
 cpi = ["no-entrypoint"]
 no-entrypoint = []
 no-log-ix-name = []
-idl-build = ["anchor-lang/idl-build"]
+idl-build = ["anchor-lang/idl-build", "anchor-spl/idl-build"]
 anchor-debug = []
 custom-heap = []
 custom-panic = []
 
 
 [dependencies]
-anchor-lang = "1.2.2"
+# init-if-needed: the vault's token account (an ATA anyone can create) must not block initialize_vault.
+anchor-lang = { version = "1.2.2", features = ["init-if-needed"] }
+# token_2022 is required even though the program only uses classic SPL Token:
+# anchor-spl 1.2.2's idl-build code references token_interface, which only exists with it.
+anchor-spl = { version = "1.2.2", default-features = false, features = ["token", "token_2022", "associated_token", "solana-v3"] }
 
 [dev-dependencies]
 # Cargo.lock pins LiteSVM's Rust-1.89-compatible dependency graph.
 litesvm = "0.15.0"
+solana-account = "4"
 solana-message = "4"
 solana-transaction = "4"
 solana-signer = "3"
