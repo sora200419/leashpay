@@ -12,6 +12,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   CONFIRM_DEADLINE_MS,
   errorSignature,
+  keepKnownVault,
   loadDashboard,
   sendInstructions,
   tokenBalances,
@@ -195,6 +196,22 @@ const tokenInfo = (amount: bigint) => ({
   data: tokenAccountData(mint, owner, amount),
   lamports: 1,
   executable: false,
+});
+
+describe("keepKnownVault", () => {
+  const empty = { vault: null, vaultBalance: BigInt(0), ownerBalance: null, receipts: [] };
+  const known = { ...empty, vault: { paused: false } as never, vaultBalance: BigInt(5) };
+
+  it("keeps a vault that was seen when a later read says there is none", () => {
+    expect(keepKnownVault(known, empty)).toBe(known);
+  });
+
+  it("otherwise takes the new read", () => {
+    const next = { ...known, vaultBalance: BigInt(7) };
+    expect(keepKnownVault(known, next)).toBe(next);
+    expect(keepKnownVault(undefined, empty)).toBe(empty);
+    expect(keepKnownVault(empty, known)).toBe(known);
+  });
 });
 
 describe("tokenBalances", () => {

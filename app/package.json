@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@anchor-lang/core": "1.2.2",
+    "@anthropic-ai/sdk": "1.14.0",
     "@solana/spl-token": "0.4.15",
     "@solana/wallet-adapter-base": "0.9.28",
     "@solana/wallet-adapter-react": "0.15.40",

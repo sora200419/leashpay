@@ -34,7 +34,7 @@ Defined once as CSS variables in `app/app/globals.css` and mapped to Tailwind co
 | Connect / landing | 1 | Wallet connecting | Not connected: explain + connect button | Wallet missing or wrong network |
 | Vault dashboard (owner) | 1, 2, 5 | Reading vault | No vault yet: create form | RPC error, transaction failed (program error name) |
 | Policy editor | 2 | Saving tx | — | Validation (per-tx > daily), tx failed |
-| Agent console | 3, 4 | Agent thinking / paying | Example prompts | Payment rejected (reason + explorer link), rate limited |
+| Agent console (a panel of the vault dashboard, `app/components/AgentConsole.tsx`) | 3, 4 | Checking the demo agent; agent thinking / paying | Example prompts; "Use the demo agent" when the vault is not set up for it | Payment rejected (error name, reason, failed-transaction link), outcome unknown (link, do not retry), rate limited, not configured |
 | Activity feed | 3, 4, 5 | Loading receipts | No payments yet | RPC error |
 
 ## Baseline

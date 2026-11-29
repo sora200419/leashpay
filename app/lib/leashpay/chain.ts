@@ -4,6 +4,7 @@ import {
   type Connection,
   type PublicKey,
   Transaction,
+  type TransactionError,
   type TransactionInstruction,
   TransactionMessage,
   VersionedTransaction,
@@ -65,8 +66,23 @@ export async function sendInstructions(
   const tx = new Transaction({ feePayer: wallet.publicKey, blockhash, lastValidBlockHeight }).add(...instructions);
   const signature = await wallet.sendTransaction(tx, connection);
 
-  // From here on the transaction may have landed: every outcome keeps the signature, and a failure
-  // to confirm is "unknown", never "failed, try again" (that could deposit or withdraw twice).
+  const err = await confirmSent(connection, { signature, blockhash, lastValidBlockHeight }, confirmDeadlineMs);
+  if (err) {
+    throw new TransactionFailedError(`Transaction failed: ${JSON.stringify(err)}`, undefined, signature);
+  }
+  return signature;
+}
+
+/**
+ * Waits for a sent transaction. Returns `null` when it succeeded and the on-chain error when it failed;
+ * throws `TransactionOutcomeUnknownError` when neither can be established. From the moment it was sent
+ * the transaction may have landed: a failure to confirm is "unknown", never "failed, try again".
+ */
+export async function confirmSent(
+  connection: Connection,
+  { signature, blockhash, lastValidBlockHeight }: { signature: string; blockhash: string; lastValidBlockHeight: number },
+  confirmDeadlineMs: number = CONFIRM_DEADLINE_MS,
+): Promise<TransactionError | null> {
   let confirmed: Awaited<ReturnType<Connection["confirmTransaction"]>>;
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -88,23 +104,22 @@ export async function sendInstructions(
   } finally {
     clearTimeout(timer);
   }
-  if (confirmed.value.err) {
-    throw new TransactionFailedError(`Transaction failed: ${JSON.stringify(confirmed.value.err)}`, undefined, signature);
-  }
-  return signature;
+  return confirmed.value.err;
 }
 
-async function settleUnconfirmed(connection: Connection, signature: string, cause: unknown): Promise<string> {
+async function settleUnconfirmed(
+  connection: Connection,
+  signature: string,
+  cause: unknown,
+): Promise<TransactionError | null> {
   let status;
   try {
     status = (await connection.getSignatureStatus(signature, { searchTransactionHistory: true })).value;
   } catch (statusError) {
     throw new TransactionOutcomeUnknownError(signature, { cause: [cause, statusError] });
   }
-  if (status?.err) {
-    throw new TransactionFailedError(`Transaction failed: ${JSON.stringify(status.err)}`, undefined, signature);
-  }
-  if (status?.confirmationStatus === "confirmed" || status?.confirmationStatus === "finalized") return signature;
+  if (status?.err) return status.err;
+  if (status?.confirmationStatus === "confirmed" || status?.confirmationStatus === "finalized") return null;
   // Not found (yet) or only processed: one read from a load-balanced RPC is not proof it was dropped.
   throw new TransactionOutcomeUnknownError(signature, { cause });
 }
@@ -149,6 +164,14 @@ export interface DashboardData {
   /** USDC in the owner's associated token account; `null` when the wallet has no USDC account yet. */
   ownerBalance: bigint | null;
   receipts: ReceiptView[];
+}
+
+/**
+ * The program has no instruction that closes a vault, so "no vault" after one was seen is a stale
+ * answer from a lagging RPC node: keep what is on screen instead of showing the create form again.
+ */
+export function keepKnownVault(previous: DashboardData | undefined, next: DashboardData): DashboardData {
+  return previous?.vault && !next.vault ? previous : next;
 }
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));

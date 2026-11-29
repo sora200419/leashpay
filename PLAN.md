@@ -46,11 +46,34 @@ web3.js 1.x line + Anchor's own client, because `@anchor-lang/core` 1.2.2 (match
 - [x] Browser (built-in, 2026-11-28, in-page Wallet Standard test wallet that cannot sign): landing, no-wallet hint, wallet modal, no-vault create form, all inline errors at once, real devnet simulation error for an unfunded wallet ("InvalidAccountForFee" → "no devnet SOL"), RPC read error state with retry, 375px, light/dark; vault panel of the scripted vault above (balance 46.00, meter 6/30, reset countdown, payees, prefilled policy editor, over-balance deposit blocked, empty activity feed, wallet rejection message)
 - [x] Manual on devnet with real Phantom (2026-11-29, `localhost:3000`, owner `6XXoxVfj…eCp1`, vault `DQk55bbn…cR3g`): create, deposit 50, policy 6/20 then 5/20, pause, resume, withdraw 10, and a withdraw rejected in Phantom ("You rejected the request in your wallet"). Final state read with the Solana CLI: vault 40 USDC, wallet 60 USDC, 7 transactions on the vault (signatures in `docs/BRIEF.md`). Not covered: receipts (no agent payment yet).
 
-## Notes for later slices
-- Slice 3 (paid API): verify a payment from the `Receipt` account (seeds `["receipt", vault, memo_hash]`) and/or the transaction's `agent_pay` instruction data and token balance changes, not from the `PaymentMade` event: `emit!` writes to program logs, which RPCs can truncate.
-- Known program property (rust review F4): the fixed 24 h window lets an agent spend up to 2× `daily_limit` across a window boundary. Document in SECURITY.md before submission.
+## Slice 3: agent + paid API (core path steps 3, 4)
+Started after the 09:00 MYT feature freeze (2026-11-29), on the user's instruction; scope cut to the demo path. No program change.
 
-## Verification gate
-- [ ] `pnpm -C app typecheck && pnpm -C app lint && pnpm -C app test && pnpm -C app build` green
+- [x] Paid API `app/app/api/report` (`lib/paid-api/`): HMAC quote (`resource, nonce, price, payee, mint, expiry`), memo_hash = sha256(nonce), verification from the transaction's `agent_pay` instruction + Receipt account (never the event)
+- [x] Agent `app/app/api/agent` (`lib/agent/`): `@anthropic-ai/sdk` 1.14.0, `claude-opus-5-5` (effort low, server-side refusal fallback), manual tool loop (`fetch_report`, `pay_quote`, `send_payment`), owner signature, rate limits, size / step / time / payment caps, NDJSON events
+- [x] `lib/agent/pay.ts`: the only agent signing path; rejected payments are sent (`skipPreflight`) so they are on-chain; outcomes paid / rejected / not_sent / unknown
+- [x] Agent console panel (`components/AgentConsole.tsx`) and `agentPayInstructions` in `lib/leashpay/client.ts`
+- [x] `scripts/setup-local-env.sh`: creates `app/.env.local` and devnet keypairs outside the repo
+- [x] Devnet, scripted model: steps 3-5 through the route's handler, 6/6 (signatures in `docs/BRIEF.md`). The known 2× daily-limit window property is documented in `docs/SECURITY.md`.
+- [ ] Devnet with the real Claude model (needs `ANTHROPIC_API_KEY`) and with the real Phantom vault
+- Not done (cut for time): faucet for judges; `parseUsdc("4.500")` ambiguity.
+
+### Guard removal (2026-11-29)
+Scratch script: back up one file, remove one guard, run its test file, restore from the backup, touch, compare hashes. All 59 caught (44, then 15 added for the referee's findings).
+- Referee fixes: undelivered report blocks further payments; that flag set before reading the report; no payment / no model call after the browser left; stream cancel noticed; signature reported before sending; agent wallet named when it has no SOL; underfunded vault named; declined fallback output neither run nor replayed; vault re-read before refusing; route limits by client address; client address masked in logs; known vault kept over a stale read (`chain.test.ts`); redeem proof dropped once the report arrived or the payment was rejected
+- `lib/paid-api/handler.test.ts`: quote HMAC checked; quote expiry; proof size; failed transaction refused; instruction of the vault program; agent_pay discriminator; memo_hash = hash(nonce); amount; mint; receipt address; receipt payee; lagging node retried; RPC error sanitised in logs
+- `lib/agent/pay.test.ts`: no send on a transaction-level error; rejections sent on-chain; on-chain error reported as rejected; unreadable result is unknown; send error still looked up
+- `lib/agent/tools.test.ts`: a quote is paid once; unknown outcome blocks payments; two payments per run; no late payment; thrown payment is unknown; model input validated; only own tool names
+- `lib/agent/handler.test.ts`: per-client rate limit; global rate limit; declared body size; actual body size; owner signature required; signature verified; authorization expiry; authorization lifetime cap; vault agent = server agent; vault mint; model call limit; run time budget; truncated answer not executed; refusal handled; Claude error not echoed; proxy headers only on Vercel; short HMAC secret refused
+- `lib/agent/console.test.ts`: sixth payee refused; unresolved payment surfaced
+- Program rejections (paused, per-payment, daily cap, payee) are guarded on-chain and covered by `docs/MUTATION_REPORT.md`; the app only names them.
+
+## Open from the slice 3 review
+- After the first Vercel deploy: compare the masked "agent request from client" log line with your own address, and send a forged `x-vercel-forwarded-for` to confirm Vercel overwrites it; close a tab mid-run and read the logs to see whether the disconnect reaches the function.
+- Not adopted (deadline): the redeem box does not show the quote's expiry and keeps one proof; `redeemReport` has no test; the agent request schema is not shared with the client.
+
+## Verification gate (slice 3)
+- [x] `pnpm -C app typecheck && pnpm -C app lint && pnpm -C app test && pnpm -C app build` green (149 passed, 13 devnet-only skipped)
+- [x] harness-review PASS (2 rounds)
 - [ ] CI green on main
-- [x] Owner path done by hand on devnet with Phantom; transactions visible on Solana Explorer
+- [x] Owner path done by hand on devnet with Phantom; transactions visible on Solana Explorer (slice 2)

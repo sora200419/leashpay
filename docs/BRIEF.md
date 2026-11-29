@@ -66,7 +66,7 @@ Let people give an AI agent a stablecoin budget without giving it their wallet. 
 5. Owner pauses the vault → agent payment rejected → owner withdraws the remaining USDC.
 
 ### Recorded owner run (real Phantom, devnet, 2026-11-29)
-Owner `6XXoxVfj5Mk7EAD8hTfHS3SmSAkmvhYH3DCEvghJeCp1`, vault `DQk55bbn6FtU1zGFbvhpDkp23pnVQvYArsBmizk9cR3g`. Steps 1, 2 and the owner half of 5 (agent payments come with slice 3). Signatures in the order the vault's transactions occurred (oldest first), matched to the UI steps by order; view each at `https://explorer.solana.com/tx/<signature>?cluster=devnet`:
+Owner `6XXoxVfj5Mk7EAD8hTfHS3SmSAkmvhYH3DCEvghJeCp1`, vault `DQk55bbn6FtU1zGFbvhpDkp23pnVQvYArsBmizk9cR3g`. Steps 1, 2 and the owner half of 5 (the agent run is recorded below). Signatures in the order the vault's transactions occurred (oldest first), matched to the UI steps by order; view each at `https://explorer.solana.com/tx/<signature>?cluster=devnet`:
 1. create vault (agent `9jZkfsiM…`, 5 per payment, 20 per day, one payee): `4vnBN7zqLmcu91TdL9AGuVgVdMu6hPsZGRUPu1CUiRaFwQTYz9xrC9fg7svj9F8n9jnZBmSX1LWWURzZLfY3wbwK`
 2. deposit 50: `31eorrEndbVSuwvf1cHTAfex3beKALFHj3qgMRbceVeg8sAHWHhPRRmmc2ezw1EcUNbjGFBDSNgANKn82xPUPWpj`
 3. policy 6 / 20: `WAqCPNvZF82Lrjig5Q9otaMc4udtLbPk6J4AmZWSAy8BH2B56RDYN79zNbiaCcpQNjZMiTcLrNDZQ2Phj3CGxst`
@@ -76,3 +76,11 @@ Owner `6XXoxVfj5Mk7EAD8hTfHS3SmSAkmvhYH3DCEvghJeCp1`, vault `DQk55bbn6FtU1zGFbvh
 7. withdraw 10 (vault 50 → 40, wallet 50 → 60): `3zSz7BZdd7RH5NDiy1WwPxgYJB1xzMttxhC8uP8vEcfuzsYyy8t4FhTR4388fXGpt6sVztvSSct62Ug9pLEiDezL`
 
 A second withdraw (12) was cancelled in Phantom: nothing was sent, the status bar showed "You rejected the request in your wallet."
+
+### Recorded agent run, steps 3-5 (devnet, 2026-11-29, script in place of the model)
+Recorded after the first review's fixes. Run through `/api/agent`'s handler and live wiring (`app/lib/agent/devnet.e2e.test.ts`, 6/6 passed): real chain, real paid API, real agent key; a script chose the tool calls instead of Claude. Owner `5tm4wi6yMghkb7UPSBtZyomtwEXPR7nzRvcTFk6dUHXT` (throwaway), vault `DdKX1fJj7upmxXhHRLaMV3MkvuvY22ESMiFZhcKyo1aC`, agent `AF4JhoYksCymjjVBEm6Gj6nqNqjBkikULRtPXu22JjZn`, report service `4DpmLCJZ7D5RwSnqy7tdx2sHwEr9zWxxN65o2G8N3CEj`, limits 5 per payment / 20 per day.
+- Step 3, report bought for 2 USDC (receipt `E3RSV7cbS7UkRTvujG44F8ZePQsCQWe1kj5kx3CMXCG6`): `2PTkqNYnmih36XxQERnfiLJhvotpjVwH2Km2HnHWbKJSqLt5cdhGDxQhCZCRfWAqDx8YC6jkhLr1gxs3Q1NessKf`. The same payment presented with a new quote was refused (`WRONG_QUOTE`).
+- Step 4, 50 USDC to a random address, `PayeeNotAllowed`: `UwWDh9FCHPRhuh6opt3YpMqbudQ9jHQSgPmSv8bp2iXrNUdvKfJRg7LPhibqRiFjJVpGMsmAiwQUf6zMVQaqfb5`
+- Step 4, 6 USDC to the report service, `ExceedsPerTxLimit`: `3x455XFoVhZ2MaACY74cMQy7L6VEn93KRY6CHgkrQPLqi3K4zkYLds9wbemR3DTqkWjEshXrTWdYGTDcaZ97iPjZ`
+- Step 5, pause: `5pUceMbUxL1qxEoU9RkHKHH2uXZYo7zFn9qG2zdPwqBRjfcVSVQZokfedaVSPJiRhwERg9QTYQzSxPQhR1APGdp2`; report payment while paused, `VaultPaused`: `4CSi7JA4bq2SVU7neJuqgvDxRsqGYSErQBjPTNwbCTjzSHjU4S75ixuWnYMzfbesTkGyN5esevEfGhGqD4ZxWNdm`
+- Step 5, owner withdraws everything: `5L8wNSSmWrspSxL241cTUGNskiEUUsi8McuqV8pymTbH41fstddxPdmeB6C8H5YeJtpnyZw7Mh8y9RzGTB3ngsFf`

@@ -10,8 +10,12 @@ On-chain spending guardrails for AI agents. LeashPay is a Solana program that ho
 - **Agent payments enforced on-chain** (`agent_pay`): rejected when the vault is paused, the amount is zero, the payee is not allowlisted, or the per-transaction or daily cap would be exceeded. The daily window resets every 24 hours from vault creation. Each payment writes a receipt keyed by a 32-byte memo hash, so the same memo cannot be paid twice.
 - **Tested**: 18 LiteSVM tests (`anchor test`, fixed clock). `bash scripts/mutation-check.sh` removes each of 24 guards and confirms a test fails; latest result in [`docs/MUTATION_REPORT.md`](docs/MUTATION_REPORT.md).
 - **Owner dashboard** (`app/`, Next.js): connect a Solana wallet (Phantom via Wallet Standard) on devnet, create a vault (agent, per-payment and daily limits, up to 5 payees), deposit and withdraw mock USDC, edit the policy, pause or resume the agent, and see the vault balance, today's spend against the daily limit with the window reset time, and every agent payment (receipts) with Solana Explorer links. Each action is simulated before the wallet prompt, so a program rejection shows its reason without signing; forms check limits, payees and amounts first (`4,500` is rejected as ambiguous).
-- **App tests**: 72 vitest tests for the chain helpers, form validation, sending (including a transaction whose confirmation cannot be read), error mapping and view helpers (`pnpm -C app test`). The owner path (create, deposit, withdraw, policy, pause/resume, and rejections) also ran on devnet through the same sending code, signed by a script keypair: `lib/leashpay/devnet.e2e.test.ts`, skipped unless `LEASHPAY_E2E_OWNER_KEYPAIR` is set. CI runs format, clippy, program tests and the app's typecheck, lint, tests and build on every push.
-- Not built yet: the AI agent and the paid API (next milestone). The owner dashboard was also clicked through with a real Phantom wallet on devnet on 2026-11-29 (create, deposit, policy, pause/resume, withdraw, wallet rejection); receipts are untested until the agent makes a payment.
+- **Paid API with HTTP 402** (`GET /api/report`): without payment it answers 402 with a signed quote (2 mock USDC, 10 minutes). It releases the report only after re-reading the payment on devnet: a successful `agent_pay` of this program whose memo hash is this quote's, with the right amount, token, receipt account and payee. This is our own minimal quote → pay → verify flow, not an x402 facilitator.
+- **AI agent** (`POST /api/agent`, Claude tool use): it can fetch the report, pay a quote through the vault, or send a payment to an address you name. The program enforces the limits; a rejected payment is still sent, so the console shows the program's error name and the failed transaction. The vault owner signs one message per hour to use their own vault.
+- **Agent console** in the dashboard: example prompts (one buys the report, two break the limits on purpose), the agent's steps, the 402 quote, payment results with explorer links, and a one-click "Use the demo agent" policy update. Payments appear in the activity feed.
+- **Demo script on devnet**: buy the report, rejected unknown payee, rejected over-limit payment, rejected payment while paused, then withdraw, ran through the agent route's own code on 2026-11-29 with a script standing in for the model (signatures in [`docs/BRIEF.md`](docs/BRIEF.md)). A run with the real Claude model is not recorded yet.
+- **Owner path with a real wallet**: the dashboard was clicked through with Phantom on devnet on 2026-11-29 (create, deposit, policy, pause/resume, withdraw, wallet rejection).
+- **App tests**: vitest tests for the chain helpers, forms, the paid API's rejections, the agent's tools, route limits and payment outcomes (`pnpm -C app test`). Devnet end-to-end tests are skipped unless their keypair variables are set (`lib/leashpay/devnet.e2e.test.ts`, `lib/agent/devnet.e2e.test.ts`). CI runs format, clippy, program tests and the app's typecheck, lint, tests and build on every push.
 
 ## Devnet deployment
 | Item | Address |
@@ -56,9 +60,30 @@ pnpm dev                        # http://localhost:3000
 pnpm typecheck && pnpm lint && pnpm test && pnpm build
 ```
 
+## Run the agent demo locally
+```bash
+bash scripts/setup-local-env.sh          # from the repo root; creates app/.env.local and devnet keypairs outside the repo
+# put your Claude API key after ANTHROPIC_API_KEY= in app/.env.local
+solana transfer -ud <agent public key printed above> 0.05 --allow-unfunded-recipient   # fees and receipt rent
+pnpm -C app dev
+```
+In the dashboard: connect your devnet wallet, create or open your vault, deposit mock USDC, press **Use the demo agent**, then run the example prompts in the agent console.
+
+Try the paid API by itself: `curl -i http://localhost:3000/api/report` answers `402 Payment Required` with a quote.
+
 ## Configuration
-Copy `.env.example` to `app/.env.local` and fill in the values. Never commit real keys.
+Server settings live in `app/.env.local` locally and in the hosting provider's environment variables when deployed. Never commit real keys.
+
+| Variable | What it is |
+| --- | --- |
+| `NEXT_PUBLIC_SOLANA_RPC_URL`, `NEXT_PUBLIC_PROGRAM_ID`, `NEXT_PUBLIC_USDC_MINT` | Public devnet settings (see `.env.example`) |
+| `AGENT_SECRET_KEY` | Devnet agent keypair as a JSON byte array. Server only |
+| `PAID_API_PAYEE` | Wallet address the paid API is paid to |
+| `QUOTE_HMAC_SECRET` | At least 32 random characters; signs quotes. Server only |
+| `ANTHROPIC_API_KEY` | Claude API key. Server only |
 
 ## Known limitations
-- Devnet only; uses a mock 6-decimal USDC mint.
+- Devnet only; uses a mock 6-decimal USDC mint. Minting test USDC needs the mint authority, so a visitor cannot get it by themselves.
 - The agent keypair is a devnet key stored in server environment variables.
+- The daily limit is a fixed 24 h window: an agent can spend up to twice the daily limit across a window boundary.
+- A paid quote can be redeemed again until it expires; rate limits are per server instance. Details: [`docs/SECURITY.md`](docs/SECURITY.md).

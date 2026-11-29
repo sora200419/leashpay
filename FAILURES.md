@@ -57,3 +57,27 @@ Full record of each mishap in this project. The rule distilled from each one liv
 - **Verification**: Browser check against devnet showed the mapped message; `errors.test.ts` covers the exact string; guard removal caught.
 - **Rule destination**: project `CLAUDE.md` ("Mishaps and Prevention Rules").
 - **Recurrences**: none.
+
+### F-008 · 2026-11-29 · A paid report that was not released had no recovery and allowed a second payment
+- **Symptom**: harness-review R1 (Blocking): after the payment confirmed, a failed redemption told the user to "retry with the same proof" although they had no proof or retry button, and the agent could fetch a new quote and pay again in the same run.
+- **Root cause**: Not verified past the happy path: the flow was designed around "pay, then receive", and "paid, not received" was only handled with a message to the model.
+- **Fix**: A report payment's proof is streamed before sending; the console redeems it without paying; an undelivered report blocks further payments in the run.
+- **Verification**: `tools.test.ts` "paid but not delivered" (redeems the streamed proof), `console.test.ts`; guards caught by removal; re-review PASS.
+- **Rule destination**: project `CLAUDE.md` ("Mishaps and Prevention Rules").
+- **Recurrences**: none.
+
+### F-009 · 2026-11-29 · New route trusted one RPC read and an untested client-address header
+- **Symptom**: harness-review R4 and R5 (Important): `/api/agent` refused on a single vault read, and the per-IP limit was only tested by calling the key function, never through the route.
+- **Root cause**: Did not check the global ledger against the new route before writing it.
+- **Fix**: Vault re-read up to 3 times, dashboard keeps a known vault, route test with Vercel's header shape and a masked log to check after deploying.
+- **Verification**: `handler.test.ts` "a lagging RPC node" and "client identity through the route"; re-review PASS for R5. R4 stays open until a real deployed request is checked.
+- **Rule destination**: already in the global ledger ("One read from a load-balanced RPC is not a fact", "Guards keyed on request-derived values follow the real request and the router").
+- **Recurrences**: this entry is a recurrence of both global rules.
+
+### F-010 · 2026-11-29 · `rm -rf` without confirmation, and file content passed through the shell
+- **Symptom**: A scratch-folder command began with `rm -rf /tmp/lp-ui` (the folder did not exist; nothing was lost); later a multi-line test edit written inside `bash -c '...'` broke on quoting and ran nothing.
+- **Root cause**: Did not apply two standing global rules while hurrying; no hook stopped the command when it was wrapped in `wsl --exec bash -c`.
+- **Fix**: Told the user; redid the edits with the editor tools.
+- **Verification**: `pnpm -C app test` 149 passed after the edits.
+- **Rule destination**: already in the global ledger and "High-risk operations"; automation (teach `harness-guard.js` to look inside `wsl --exec bash -c` strings) proposed to the user, not done.
+- **Recurrences**: file content through the shell is a recurrence of the global rule.

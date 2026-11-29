@@ -10,7 +10,7 @@ import type { PublicKey, TransactionInstruction } from "@solana/web3.js";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
 import { formatUsdc } from "@/lib/leashpay/amounts";
-import { type DashboardData, errorSignature, loadDashboard, sendInstructions } from "@/lib/leashpay/chain";
+import { type DashboardData, errorSignature, keepKnownVault, loadDashboard, sendInstructions } from "@/lib/leashpay/chain";
 import {
   dailyWindow,
   depositIx,
@@ -24,6 +24,7 @@ import { CONFIG_ERROR, USDC_MINT } from "@/lib/leashpay/config";
 import { describeError } from "@/lib/leashpay/errors";
 import { policyToForm } from "@/lib/leashpay/forms";
 
+import { AgentConsole } from "./AgentConsole";
 import { AmountForm, PolicyForm } from "./VaultForms";
 import {
   ActivityFeed,
@@ -237,7 +238,7 @@ function OwnerView({ owner }: { owner: PublicKey }) {
   useEffect(() => {
     let live = true;
     loadDashboard(program, connection, owner, USDC_MINT, { expectVault: reload.expectVault }).then(
-      (data) => live && setLoaded({ key: reload.key, data }),
+      (data) => live && setLoaded((prev) => ({ key: reload.key, data: keepKnownVault(prev?.data, data) })),
       (err: unknown) => live && setLoaded((prev) => ({ key: reload.key, data: prev?.data, error: describeError(err) })),
     );
     return () => {
@@ -466,6 +467,21 @@ function OwnerView({ owner }: { owner: PublicKey }) {
           )}
         </Panel>
       </div>
+
+      <Panel title="Agent console">
+        <AgentConsole
+          owner={owner}
+          vault={vault}
+          walletBusy={busy}
+          onUseDemoAgent={(policy) => void run("policy", async () => [await setPolicyIx(program, owner, policy)])}
+          onRunFinished={() => {
+            const refresh = () => setReload((r) => ({ key: r.key + 1, expectVault: false }));
+            refresh();
+            // A load-balanced RPC can list a new receipt a few seconds late.
+            setTimeout(refresh, 5000);
+          }}
+        />
+      </Panel>
 
       <Panel title="Activity">
         <ActivityFeed receipts={data.receipts} />

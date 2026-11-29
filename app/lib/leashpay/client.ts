@@ -11,7 +11,7 @@ import { type Connection, PublicKey, SystemProgram, type TransactionInstruction 
 
 import type { LeashVault } from "./leash_vault";
 import idlJson from "./leash_vault.json";
-import { vaultAddress, vaultTokenAddress } from "./pda";
+import { receiptAddress, vaultAddress, vaultTokenAddress } from "./pda";
 
 export const SECONDS_PER_DAY = 86_400;
 export type LeashProgram = Program<LeashVault>;
@@ -144,6 +144,55 @@ export function setPausedIx(
     .setPaused(paused)
     .accountsStrict({ owner, vault: vaultAddress(owner, program.programId) })
     .instruction();
+}
+
+export interface AgentPayment {
+  agent: PublicKey;
+  /** Owner of the vault being spent from. */
+  owner: PublicKey;
+  mint: PublicKey;
+  /** Wallet that receives the payment; the program checks it against the vault's allowlist. */
+  payee: PublicKey;
+  amount: bigint;
+  /** 32 bytes; seeds the receipt, so the same hash can be paid only once per vault. */
+  memoHash: Uint8Array;
+}
+
+/**
+ * The agent's payment transaction: create the payee's token account if missing (idempotent, the agent
+ * pays the rent), then `agent_pay`. If the program rejects the payment the whole transaction reverts,
+ * so a rejected payee costs only the fee.
+ */
+export async function agentPayInstructions(
+  program: LeashProgram,
+  { agent, owner, mint, payee, amount, memoHash }: AgentPayment,
+): Promise<TransactionInstruction[]> {
+  const vault = vaultAddress(owner, program.programId);
+  // allowOwnerOffCurve: a payee may be a PDA; whether it is allowed is the program's decision.
+  const payeeToken = getAssociatedTokenAddressSync(mint, payee, true);
+  return [
+    createAssociatedTokenAccountIdempotentInstruction(
+      agent,
+      payeeToken,
+      payee,
+      mint,
+      TOKEN_PROGRAM_ID,
+      ASSOCIATED_TOKEN_PROGRAM_ID,
+    ),
+    await program.methods
+      .agentPay(bn(amount), Array.from(memoHash))
+      .accountsStrict({
+        agent,
+        vault,
+        mint,
+        vaultToken: vaultTokenAddress(vault, mint),
+        payeeToken,
+        receipt: receiptAddress(vault, memoHash, program.programId),
+        tokenProgram: TOKEN_PROGRAM_ID,
+        systemProgram: SystemProgram.programId,
+      })
+      .instruction(),
+  ];
 }
 
 export interface VaultView {
