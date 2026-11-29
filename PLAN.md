@@ -75,5 +75,5 @@ Scratch script: back up one file, remove one guard, run its test file, restore f
 ## Verification gate (slice 3)
 - [x] `pnpm -C app typecheck && pnpm -C app lint && pnpm -C app test && pnpm -C app build` green (149 passed, 13 devnet-only skipped)
 - [x] harness-review PASS (2 rounds)
-- [ ] CI green on main
+- [x] CI green on main (commit 3632cf1, run 46214192264: program and app jobs)
 - [x] Owner path done by hand on devnet with Phantom; transactions visible on Solana Explorer (slice 2)
