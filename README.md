@@ -2,7 +2,7 @@
 
 On-chain spending guardrails for AI agents. LeashPay is a Solana program that holds USDC for an owner and lets an AI agent spend it only within limits the program enforces: a per-transaction cap, a daily cap, an allowlist of payees, and a pause switch. The agent never holds the owner's wallet, and a prompt-injected agent still cannot overspend.
 
-> Status: work in progress for the Dev3pack Solana hackathon (devnet only, mock USDC).
+> Live demo: **https://leashpay-app.vercel.app** · built for the Dev3pack Solana hackathon (devnet only, mock USDC).
 
 ## What works now
 <!-- Every line here must point to working code. Updated with each milestone. -->
@@ -13,7 +13,7 @@ On-chain spending guardrails for AI agents. LeashPay is a Solana program that ho
 - **Paid API with HTTP 402** (`GET /api/report`): without payment it answers 402 with a signed quote (2 mock USDC, 10 minutes). It releases the report only after re-reading the payment on devnet: a successful `agent_pay` of this program whose memo hash is this quote's, with the right amount, token, receipt account and payee. This is our own minimal quote → pay → verify flow, not an x402 facilitator.
 - **AI agent** (`POST /api/agent`, Claude tool use): it can fetch the report, pay a quote through the vault, or send a payment to an address you name. The program enforces the limits; a rejected payment is still sent, so the console shows the program's error name and the failed transaction. The vault owner signs one message per hour to use their own vault.
 - **Agent console** in the dashboard: example prompts (one buys the report, two break the limits on purpose), the agent's steps, the 402 quote, payment results with explorer links, and a one-click "Use the demo agent" policy update. Payments appear in the activity feed.
-- **Demo script on devnet**: buy the report, rejected unknown payee, rejected over-limit payment, rejected payment while paused, then withdraw, ran through the agent route's own code on 2026-11-29 with a script standing in for the model (signatures in [`docs/BRIEF.md`](docs/BRIEF.md)). A run with the real Claude model is not recorded yet.
+- **Demo script on devnet**: buy the report, rejected unknown payee, rejected over-limit payment, rejected payment while paused, then withdraw, ran against the live site on 2026-11-29 with the real Claude model choosing the tools (signatures in [`docs/BRIEF.md`](docs/BRIEF.md)).
 - **Owner path with a real wallet**: the dashboard was clicked through with Phantom on devnet on 2026-11-29 (create, deposit, policy, pause/resume, withdraw, wallet rejection).
 - **App tests**: vitest tests for the chain helpers, forms, the paid API's rejections, the agent's tools, route limits and payment outcomes (`pnpm -C app test`). Devnet end-to-end tests are skipped unless their keypair variables are set (`lib/leashpay/devnet.e2e.test.ts`, `lib/agent/devnet.e2e.test.ts`). CI runs format, clippy, program tests and the app's typecheck, lint, tests and build on every push.
 

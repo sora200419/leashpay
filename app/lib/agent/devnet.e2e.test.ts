@@ -34,7 +34,9 @@ import type { ClaudeClient } from "./loop";
 import { rateLimiter } from "./rate-limit";
 
 const KEYS = process.env.LEASHPAY_E2E_KEYS;
-const REAL_CLAUDE = Boolean(process.env.ANTHROPIC_API_KEY);
+/** Set to a deployed site (e.g. https://leashpay-app.vercel.app) to send the agent requests there. */
+const DEPLOYED = process.env.LEASHPAY_E2E_URL;
+const REAL_CLAUDE = Boolean(DEPLOYED || process.env.ANTHROPIC_API_KEY);
 const usdc = (n: number) => BigInt(n) * BigInt(1_000_000);
 const STEP_TIMEOUT = 240_000;
 
@@ -90,13 +92,13 @@ describe.skipIf(!KEYS)("devnet demo script (LEASHPAY_E2E_KEYS)", () => {
     const signature = sign(null, Buffer.from(authorizationMessage(address, expiresAt)), key).toString("base64");
     const limits = { perClient: rateLimiter(100, 60_000), global: rateLimiter(100, 60_000) };
     const deps = liveAgentDeps(limits, env);
-    const response = await handleAgentRequest(
-      new Request("http://app.test/api/agent", {
-        method: "POST",
-        body: JSON.stringify({ prompt, authorization: { owner: address, expiresAt, signature } }),
-      }),
-      REAL_CLAUDE ? deps : { ...deps, claude: () => scriptedClaude(scripted) },
-    );
+    const request = new Request(`${DEPLOYED ?? "http://app.test"}/api/agent`, {
+      method: "POST",
+      body: JSON.stringify({ prompt, authorization: { owner: address, expiresAt, signature } }),
+    });
+    const response = DEPLOYED
+      ? await fetch(request, { signal: AbortSignal.timeout(200_000) })
+      : await handleAgentRequest(request, REAL_CLAUDE ? deps : { ...deps, claude: () => scriptedClaude(scripted) });
     const raw = await response.text();
     expect(response.status, raw).toBe(200);
     const events = raw.trim().split("\n").map((line) => JSON.parse(line) as AgentEvent);

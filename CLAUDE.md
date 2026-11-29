@@ -38,7 +38,7 @@ Workflow: follow `~/.claude/skills/new-project/SOP.md` for this mode. Goal, scop
 ## Environments
 | | Local | Devnet / preview | Production demo |
 | --- | --- | --- | --- |
-| URL | http://localhost:3000 | Vercel preview per PR | TODO (Vercel prod URL) |
+| URL | http://localhost:3000 | Vercel preview per PR | https://leashpay-app.vercel.app |
 | Chain network | localnet / LiteSVM in tests | devnet | devnet |
 | Secrets from | `app/.env.local` | Vercel env vars | Vercel env vars |
 | Deploys when | — | Every PR (preview) | Merge to main, after CI is green |

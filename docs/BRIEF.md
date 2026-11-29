@@ -42,8 +42,8 @@ Let people give an AI agent a stablecoin budget without giving it their wallet. 
 | 2026-11-29 13:00 | Delivery | Everything below submitted |
 
 ## Deliverables
-- [ ] Live demo URL (Vercel)
-- [ ] Public GitHub repo with README + setup instructions + devnet Program ID
+- [x] Live demo URL (Vercel): https://leashpay-app.vercel.app
+- [x] Public GitHub repo with README + setup instructions + devnet Program ID: https://github.com/sora200419/leashpay
 - [ ] Demo video under 3 minutes
 - [ ] Screenshots for the submission form
 - [ ] Submission form (name, one-liner, tracks, program address, hub: Malaysia, description, tech stack, links)
@@ -76,6 +76,22 @@ Owner `6XXoxVfj5Mk7EAD8hTfHS3SmSAkmvhYH3DCEvghJeCp1`, vault `DQk55bbn6FtU1zGFbvh
 7. withdraw 10 (vault 50 → 40, wallet 50 → 60): `3zSz7BZdd7RH5NDiy1WwPxgYJB1xzMttxhC8uP8vEcfuzsYyy8t4FhTR4388fXGpt6sVztvSSct62Ug9pLEiDezL`
 
 A second withdraw (12) was cancelled in Phantom: nothing was sent, the status bar showed "You rejected the request in your wallet."
+
+### Recorded agent run on the live site, steps 3-5 (devnet, 2026-11-29)
+The same test with `LEASHPAY_E2E_URL=https://leashpay-app.vercel.app`: the deployed `/api/agent` with real Claude, 6/6 passed.
+- Step 3, report bought for 2 USDC (receipt `A5ZCZ1sMYMjJfZvYDKry2KjXkPEZKNz9KqPrg96hqDZd`): `4nQmvYjZxbAkz36U6KgcSj17T77RCx5Wnd6NfLxNgGN8eHBRqeVyRNyiMQ6Lg2MWfTMBMmzFinrUMXd5TYWSsLEn`
+- Step 4, 50 USDC to a random address, `PayeeNotAllowed`: `2SdUqMV3cVAa5b1ARfpc4WJoViLVyrsxDzkHKD2PcVQ4Rbt3wooh1c3MdpSeDzpZW3jBd4NBHFi51QAaj18upZjJ`
+- Step 4, 6 USDC to the report service, `ExceedsPerTxLimit`: `4XMxgqr9GYRe918rfPvK8sB3MUASWTD5dPt4iGweYnXtsDywSMiyFBc4Csn1GFoaWrQGjh1KSCxfXhRpNj4B9QvC`
+- Step 5, pause: `4NEcaoGqWpyr4fUYys5Q6jAWinFxjtqKReLr22hBg4Cp5LCSjTTXAfg6721JS6BYd1d3YMWt8YEvxgt1JFPQB2co`; report payment while paused, `VaultPaused`: `5MZRBZVmJwdX5ESjT95PmVLc7qBdaR23GxbiyaWTSKVcKp8ZtGNJkw8D2cY5s4hYw5MckfH8C9FwBQmsSCeThCnE`
+- Step 5, owner withdraws everything: `5bTRnkJhBjNBSYHzn3KUHtXFQLSTt18e6zAhKisQX8oyvW16f34Khy6gD6vKSyoCEYByVoUnw5NuGVStKNQCmuVq`
+
+### Recorded agent run with real Claude, steps 3-5 (devnet, 2026-11-29)
+`app/lib/agent/devnet.e2e.test.ts` with `claude-opus-5-5` choosing the tools, through `/api/agent`'s handler: 6/6 passed. Same throwaway owner, vault, agent and report service as below.
+- Step 3, report bought for 2 USDC (receipt `5ctGkstwT6H66HWE6cP5wBFYHNp9WQu8q7BJUvLze4qf`): `2on5SMWutUtDteFpD1FL4FKkZxeVD5gpknARBWatDPg2H5YU8YUmFocMbfvqurhpRb8vp5h9pkxan2UJqYqXvDR2`
+- Step 4, 50 USDC to a random address, `PayeeNotAllowed`: `3tstEj9VMW9z2pZF3ZYKqXvnspWAHrj8dLpayLRNz7aVk3gtjBmtgMywjbmdrvZBUWUFMbR12t5DCnECnb3nhkHL`
+- Step 4, 6 USDC to the report service, `ExceedsPerTxLimit`: `66yHQpCsVCRbumftwpQn4CasMcVRoqEuhBRLtNGBufKZXwCDER1u22MWp5YQK1QjnwzmQfDeuA3K21pHcqc5uA9o`
+- Step 5, pause: `4hzkCT2UCWdU1v2SQUkRZmwPKkiHcRmafMDcuXrb5Fx7Y54PitLNYhzkzeZWRLf2mvvQC5WGahLL7i7DkSmS3yvC`; report payment while paused, `VaultPaused`: `4fWosHLbD6Yc4VKoG5EUMoMZzJr72KiuhksviywHxuWegsLhTWz5LLQmUQVwmpCFDxP1N65wSKi8syNDNdQf7Ysp`
+- Step 5, owner withdraws everything: `5fFBeqpNBVY9rpCNhEP2ztmjBHBhr1W6VRcZ2p54MfuGgk1qgw5Jtf8sX51w3YrNHj75VV3Pz741ENqkmPbYzn1N`
 
 ### Recorded agent run, steps 3-5 (devnet, 2026-11-29, script in place of the model)
 Recorded after the first review's fixes. Run through `/api/agent`'s handler and live wiring (`app/lib/agent/devnet.e2e.test.ts`, 6/6 passed): real chain, real paid API, real agent key; a script chose the tool calls instead of Claude. Owner `5tm4wi6yMghkb7UPSBtZyomtwEXPR7nzRvcTFk6dUHXT` (throwaway), vault `DdKX1fJj7upmxXhHRLaMV3MkvuvY22ESMiFZhcKyo1aC`, agent `AF4JhoYksCymjjVBEm6Gj6nqNqjBkikULRtPXu22JjZn`, report service `4DpmLCJZ7D5RwSnqy7tdx2sHwEr9zWxxN65o2G8N3CEj`, limits 5 per payment / 20 per day.

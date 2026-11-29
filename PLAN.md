@@ -55,7 +55,9 @@ Started after the 09:00 MYT feature freeze (2026-11-29), on the user's instructi
 - [x] Agent console panel (`components/AgentConsole.tsx`) and `agentPayInstructions` in `lib/leashpay/client.ts`
 - [x] `scripts/setup-local-env.sh`: creates `app/.env.local` and devnet keypairs outside the repo
 - [x] Devnet, scripted model: steps 3-5 through the route's handler, 6/6 (signatures in `docs/BRIEF.md`). The known 2× daily-limit window property is documented in `docs/SECURITY.md`.
-- [ ] Devnet with the real Claude model (needs `ANTHROPIC_API_KEY`) and with the real Phantom vault
+- [x] Devnet with the real Claude model, locally and against https://leashpay-app.vercel.app (6/6 each; signatures in `docs/BRIEF.md`). `LEASHPAY_E2E_URL` points the test at a deployed site.
+- [x] Vercel project `leashpay-app` linked to GitHub (deploys on push to main)
+- [ ] Devnet with the real Phantom vault through the agent console
 - Not done (cut for time): faucet for judges; `parseUsdc("4.500")` ambiguity.
 
 ### Guard removal (2026-11-29)
@@ -69,7 +71,7 @@ Scratch script: back up one file, remove one guard, run its test file, restore f
 - Program rejections (paused, per-payment, daily cap, payee) are guarded on-chain and covered by `docs/MUTATION_REPORT.md`; the app only names them.
 
 ## Open from the slice 3 review
-- After the first Vercel deploy: compare the masked "agent request from client" log line with your own address, and send a forged `x-vercel-forwarded-for` to confirm Vercel overwrites it; close a tab mid-run and read the logs to see whether the disconnect reaches the function.
+- Live check (2026-11-29): forged IP headers do not get a new rate-limit bucket (requests 9-11 of a burst got 429). Still to do: compare the masked "agent request from client" line in the Vercel logs with your own address (it must not say `unknown`); close a tab mid-run and read the logs to see whether the disconnect reaches the function.
 - Not adopted (deadline): the redeem box does not show the quote's expiry and keeps one proof; `redeemReport` has no test; the agent request schema is not shared with the client.
 
 ## Verification gate (slice 3)
