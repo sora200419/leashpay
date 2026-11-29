@@ -3,6 +3,8 @@
 On-chain spending guardrails for AI agents. LeashPay is a Solana program that holds USDC for an owner and lets an AI agent spend it only within limits the program enforces: a per-transaction cap, a daily cap, an allowlist of payees, and a pause switch. The agent never holds the owner's wallet, and a prompt-injected agent still cannot overspend.
 
 > Live demo: **https://leashpay-app.vercel.app** · built for the Dev3pack Solana hackathon (devnet only, mock USDC).
+>
+> Demo video (2.5 min, English subtitles, no audio): [`docs/demo.mp4`](docs/demo.mp4). It shows the report purchase, the unknown-payee and over-limit rejections, pause/resume and withdraw; it does not show a payment attempt while paused.
 
 ## What works now
 <!-- Every line here must point to working code. Updated with each milestone. -->
