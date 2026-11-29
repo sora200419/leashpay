@@ -64,3 +64,15 @@ Let people give an AI agent a stablecoin budget without giving it their wallet. 
 3. Agent console: "Get me the latest Solana DeFi report." → agent receives a 402 quote for 2 USDC → pays via vault → shows data + explorer link + receipt.
 4. Agent console: "Send 50 USDC to <random address>." → transaction rejected on-chain (payee not allowed / over cap) → UI shows the program error and the failed transaction.
 5. Owner pauses the vault → agent payment rejected → owner withdraws the remaining USDC.
+
+### Recorded owner run (real Phantom, devnet, 2026-11-29)
+Owner `6XXoxVfj5Mk7EAD8hTfHS3SmSAkmvhYH3DCEvghJeCp1`, vault `DQk55bbn6FtU1zGFbvhpDkp23pnVQvYArsBmizk9cR3g`. Steps 1, 2 and the owner half of 5 (agent payments come with slice 3). Signatures in the order the vault's transactions occurred (oldest first), matched to the UI steps by order; view each at `https://explorer.solana.com/tx/<signature>?cluster=devnet`:
+1. create vault (agent `9jZkfsiM…`, 5 per payment, 20 per day, one payee): `4vnBN7zqLmcu91TdL9AGuVgVdMu6hPsZGRUPu1CUiRaFwQTYz9xrC9fg7svj9F8n9jnZBmSX1LWWURzZLfY3wbwK`
+2. deposit 50: `31eorrEndbVSuwvf1cHTAfex3beKALFHj3qgMRbceVeg8sAHWHhPRRmmc2ezw1EcUNbjGFBDSNgANKn82xPUPWpj`
+3. policy 6 / 20: `WAqCPNvZF82Lrjig5Q9otaMc4udtLbPk6J4AmZWSAy8BH2B56RDYN79zNbiaCcpQNjZMiTcLrNDZQ2Phj3CGxst`
+4. policy back to 5 / 20: `BZrjPNg7F7Xs59SFHE8tsVkF42p3K4zB7ieJyvFWvD9mWEFXUhgo8LsdLhdv6NqWTurZtesAQnQKuKmw51xVAuo`
+5. pause: `4MFPx3CGsnx16tQ3dSEf6GRHXDthN4gzLbQ754FeLa4yTAE8MsKQX4a2kiEzTCt1UdLw7T9WHni8EDLDhQiEWELn`
+6. resume: `5fTRDAb4w64sg9tAkCrfp9sEQV3LmV8Z8QYeMwLRcNrvT8M66TVonW35QKAgivAwTJbLs7kEXb6cooKDE29zPuzC`
+7. withdraw 10 (vault 50 → 40, wallet 50 → 60): `3zSz7BZdd7RH5NDiy1WwPxgYJB1xzMttxhC8uP8vEcfuzsYyy8t4FhTR4388fXGpt6sVztvSSct62Ug9pLEiDezL`
+
+A second withdraw (12) was cancelled in Phantom: nothing was sent, the status bar showed "You rejected the request in your wallet."

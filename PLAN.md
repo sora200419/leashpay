@@ -44,7 +44,7 @@ web3.js 1.x line + Anchor's own client, because `@anchor-lang/core` 1.2.2 (match
   - Not unit-testable: the page-wide send lock in `Dashboard.tsx` (UI event timing); covered by review only.
 - [x] Devnet, scripted (`lib/leashpay/devnet.e2e.test.ts`, skipped unless `LEASHPAY_E2E_OWNER_KEYPAIR` is set; 2026-11-28, throwaway owner `7VWKwtJNFzjPiEXHU1nmEkbc4B5vxrxbw3bRRYiiYgik`, vault `6CiLMJ5SpukFoAp32sSkkGYzwVVYNdTFEsSbv3GQj9Qh`): create, duplicate create → "already exists", deposit 50, close owner ATA then withdraw 4 (ATA re-created), over-withdraw → "Not enough USDC", set_policy, per-tx > daily → InvalidLimits, pause, resume, receipts `[]`. 7/7 passed through `sendInstructions`; CLI check: withdraw `3Pj1EkuS…` Finalized, owner 4 USDC, vault ATA 46 USDC. Signatures: create `5CjF2Fuo…`, deposit `25Mmf4ek…`, withdraw `3Pj1EkuS…`, set-policy `86LhrHrG…`, pause `5PmLYhhK…`, resume `2WEHYHHE…`.
 - [x] Browser (built-in, 2026-11-28, in-page Wallet Standard test wallet that cannot sign): landing, no-wallet hint, wallet modal, no-vault create form, all inline errors at once, real devnet simulation error for an unfunded wallet ("InvalidAccountForFee" → "no devnet SOL"), RPC read error state with retry, 375px, light/dark; vault panel of the scripted vault above (balance 46.00, meter 6/30, reset countdown, payees, prefilled policy editor, over-balance deposit blocked, empty activity feed, wallet rejection message)
-- [ ] Manual on devnet: full owner path with Phantom (real signing prompts), recorded in the BRIEF demo script
+- [x] Manual on devnet with real Phantom (2026-11-29, `localhost:3000`, owner `6XXoxVfj…eCp1`, vault `DQk55bbn…cR3g`): create, deposit 50, policy 6/20 then 5/20, pause, resume, withdraw 10, and a withdraw rejected in Phantom ("You rejected the request in your wallet"). Final state read with the Solana CLI: vault 40 USDC, wallet 60 USDC, 7 transactions on the vault (signatures in `docs/BRIEF.md`). Not covered: receipts (no agent payment yet).
 
 ## Notes for later slices
 - Slice 3 (paid API): verify a payment from the `Receipt` account (seeds `["receipt", vault, memo_hash]`) and/or the transaction's `agent_pay` instruction data and token balance changes, not from the `PaymentMade` event: `emit!` writes to program logs, which RPCs can truncate.
@@ -53,4 +53,4 @@ web3.js 1.x line + Anchor's own client, because `@anchor-lang/core` 1.2.2 (match
 ## Verification gate
 - [ ] `pnpm -C app typecheck && pnpm -C app lint && pnpm -C app test && pnpm -C app build` green
 - [ ] CI green on main
-- [ ] Owner path done by hand on devnet with Phantom; transactions visible on Solana Explorer
+- [x] Owner path done by hand on devnet with Phantom; transactions visible on Solana Explorer
